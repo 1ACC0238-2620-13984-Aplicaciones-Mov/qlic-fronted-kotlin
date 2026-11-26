@@ -1,6 +1,6 @@
 # Qlic Frontend Mobile
 
-Aplicación móvil nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Material 3. Consume el servicio desplegado de Qlic y mantiene estados honestos cuando una capacidad todavía no existe en el backend.
+Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Material 3. Consume el backend v1.4.0 de Qlic.
 
 ## Tecnologías
 
@@ -14,21 +14,17 @@ Aplicación móvil nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Mat
 
 ## Funcionalidades conectadas
 
-- Registro de cuenta e inicio de sesión.
-- Persistencia cifrada de la sesión y cierre de sesión local.
-- Dashboard con cantidades reales de dispositivos, alertas y suscripción.
-- Listado y registro de dispositivos.
-- Lectura de código QR con alternativa de ingreso manual.
-- Asignación de un punto de agua mediante su identificador.
+- Registro con términos vigentes, inicio de sesión y perfil editable.
+- Sesión cifrada, acceso compartido y cambio de cuenta con permisos de propietario, operador y consulta.
+- Dashboard con consumo, caudal, presión y estado de dispositivos por ubicación. La última lectura del Dashboard puede consultarse sin conexión, con su fecha visible.
+- Creación de ubicaciones y puntos de agua. Registro por QR o ingreso manual, filtro de dispositivos por ubicación, edición del nombre y asignación de puntos por nombre.
 - Listado, filtrado, detalle y reconocimiento de alertas.
 - Configuración de umbrales, preferencias y destinatarios autorizados.
-- Consulta y administración de suscripciones.
-- Consulta del historial de pagos proporcionado por el backend.
+- Reporte de consumo por período y comparación, con una vista de consumo dentro y fuera del horario configurado.
+- Inventario de tanques, registro, edición e historial de niveles.
+- Registro y seguimiento de incidencias vinculadas a dispositivos, puntos de agua o alertas. Solicitud de visita técnica según la suscripción.
+- Catálogo de planes del backend, activación de prueba, gestión de la suscripción y consulta de pagos simulados.
 - Interfaz completa en inglés y español latinoamericano (`es-419`).
-
-## Capacidades todavía no disponibles
-
-El backend actual no expone telemetría de consumo, caudal o presión, reportes, inventario de tanques, catálogo de puntos de agua, tickets de soporte ni edición del perfil. Estas secciones muestran un estado de no disponibilidad y no presentan datos de ejemplo como si fueran reales.
 
 ## Requisitos
 
@@ -59,6 +55,10 @@ https://qlic-backend-api.onrender.com/
 
 La instancia gratuita puede tardar en responder la primera vez mientras se reactiva. La aplicación conserva estados de carga y permite reintentar las consultas.
 
+Para preparar una demostración, activa la prueba con una cuenta de ensayo. En **Negocio → Dispositivos**, crea una ubicación y un punto de agua, registra un dispositivo y asígnalo al punto. Envía lecturas al dispositivo con `POST /api/v1/consumption-readings` desde Swagger para visualizar datos en el Dashboard y los reportes. Un tanque recién creado muestra su primer porcentaje tras recibir una lectura por `POST /api/v1/tanks/{tankId}/levels`.
+
+[Documentación de la API](https://qlic-backend-api.onrender.com/swagger-ui/index.html)
+
 ## Verificación
 
 Desde PowerShell, usando el JDK de Android Studio:
@@ -81,8 +81,4 @@ La segunda instrucción requiere un emulador o dispositivo conectado. El APK de 
 - La compilación `release` aplica reducción y ofuscación.
 - No se incluyen claves, tokens, contraseñas, certificados ni credenciales de demostración.
 
-### Bloqueo para producción
-
-El backend acepta algunos identificadores de cuenta o de recurso enviados por el cliente sin demostrar en cada operación que pertenecen al usuario autenticado. Antes de publicar el sistema en producción, el backend debe obtener la identidad desde el token y validar la propiedad de cada recurso. La aplicación móvil reduce la exposición usando el identificador de la sesión, pero esta protección del cliente no sustituye la autorización del servidor.
-
-Hasta corregirlo, las demostraciones deben realizarse únicamente con cuentas y datos de prueba propios, sin información real, sensible o de terceros.
+La app aplica los permisos de la sesión a los controles y descarta las peticiones pendientes de sesiones anteriores. El backend decide el acceso a los datos y operaciones. La asignación de técnicos y la resolución interna de incidencias corresponden al personal de soporte.
