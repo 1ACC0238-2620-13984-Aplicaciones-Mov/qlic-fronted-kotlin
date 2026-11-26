@@ -3,6 +3,17 @@ package com.qlic.mobile.feature.subscriptions.data
 import com.google.gson.annotations.SerializedName
 import java.math.BigDecimal
 
+data class PlanOptionDto(
+    @SerializedName("plan") val plan: String,
+    @SerializedName("monthlyPrice") val monthlyPrice: BigDecimal,
+    @SerializedName("currency") val currency: String,
+    @SerializedName("billingPeriodDays") val billingPeriodDays: Long,
+    @SerializedName("maxWaterPoints") val maxWaterPoints: Int,
+    @SerializedName("maxAuthorizedUsers") val maxAuthorizedUsers: Int,
+    @SerializedName("technicalVisitsIncluded") val technicalVisitsIncluded: Boolean,
+    @SerializedName("purchasable") val purchasable: Boolean,
+)
+
 data class StartTrialDto(@SerializedName("accountId") val accountId: String)
 
 data class PurchaseSubscriptionDto(

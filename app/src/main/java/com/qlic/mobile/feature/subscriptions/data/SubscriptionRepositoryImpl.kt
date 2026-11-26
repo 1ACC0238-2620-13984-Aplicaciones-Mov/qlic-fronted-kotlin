@@ -6,6 +6,7 @@ import com.qlic.mobile.core.network.apiCall
 import com.qlic.mobile.feature.subscriptions.domain.PaymentRecord
 import com.qlic.mobile.feature.subscriptions.domain.PaymentStatus
 import com.qlic.mobile.feature.subscriptions.domain.Plan
+import com.qlic.mobile.feature.subscriptions.domain.PlanOption
 import com.qlic.mobile.feature.subscriptions.domain.PurchaseResult
 import com.qlic.mobile.feature.subscriptions.domain.Subscription
 import com.qlic.mobile.feature.subscriptions.domain.SubscriptionRepository
@@ -15,7 +16,27 @@ import java.time.LocalDateTime
 class SubscriptionRepositoryImpl(
     private val api: SubscriptionApi,
     private val sessionSnapshot: SessionSnapshot,
+    private val catalogApi: PlanCatalogApi? = null,
 ) : SubscriptionRepository {
+    override suspend fun getPlans(): ApiResult<List<PlanOption>> {
+        val catalog = catalogApi ?: return ApiResult.Empty
+        return apiCall { catalog.getPlans() }.map { plans ->
+            plans.mapNotNull { option ->
+                val plan = option.plan.toPlan()
+                if (plan == Plan.Unknown) null else PlanOption(
+                    plan = plan,
+                    monthlyPrice = option.monthlyPrice,
+                    currency = option.currency,
+                    billingPeriodDays = option.billingPeriodDays,
+                    maxWaterPoints = option.maxWaterPoints,
+                    maxAuthorizedUsers = option.maxAuthorizedUsers,
+                    technicalVisitsIncluded = option.technicalVisitsIncluded,
+                    purchasable = option.purchasable && plan != Plan.Trial,
+                )
+            }
+        }
+    }
+
     override suspend fun getCurrentSubscription(): ApiResult<Subscription?> {
         val accountId = accountId() ?: return ApiResult.Unauthorized
         return when (val result = apiCall { api.getCurrent(accountId) }) {

@@ -3,8 +3,11 @@ package com.qlic.mobile.feature.support.presentation
 import com.qlic.mobile.core.network.ApiResult
 import com.qlic.mobile.feature.support.domain.Incident
 import com.qlic.mobile.feature.support.domain.IncidentState
+import com.qlic.mobile.feature.support.domain.IncidentProgress
+import com.qlic.mobile.feature.support.domain.IncidentTarget
 import com.qlic.mobile.feature.support.domain.RegisterIncidentInput
 import com.qlic.mobile.feature.support.domain.SupportRepository
+import com.qlic.mobile.feature.support.domain.TechnicalVisitInput
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -63,7 +66,7 @@ class SupportViewModelTest {
     }
 
     @Test
-    fun `an incident needs a device`() = runTest {
+    fun `an incident needs a linked resource`() = runTest {
         val repository = FakeSupportRepository()
         val viewModel = viewModel(repository)
         advanceUntilIdle()
@@ -71,7 +74,7 @@ class SupportViewModelTest {
 
         viewModel.submit()
 
-        assertEquals(SupportFormError.NoDevice, viewModel.state.value.formError)
+        assertEquals(SupportFormError.NoTarget, viewModel.state.value.formError)
         assertNull(repository.registered)
     }
 
@@ -106,13 +109,55 @@ class SupportViewModelTest {
         assertEquals(SupportError.Server, viewModel.state.value.error)
     }
 
+    @Test
+    fun `switching from a device to an alert sends only the alert link`() = runTest {
+        val repository = FakeSupportRepository()
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        viewModel.onDeviceSelected("device-1")
+        viewModel.onTargetSelected(IncidentTarget.Alert, "alert-1")
+        viewModel.onDescriptionChanged("Leak")
+
+        viewModel.submit()
+        advanceUntilIdle()
+
+        assertEquals(RegisterIncidentInput("Leak", alertId = "alert-1"), repository.registered)
+    }
+
+    @Test
+    fun `a visit requires an ordered time window and refreshes incident status`() = runTest {
+        val repository = FakeSupportRepository(listOf(incident("a")))
+        val model = viewModel(repository)
+        advanceUntilIdle()
+        model.openIncident("a")
+        advanceUntilIdle()
+        model.requestVisit("2099-06-01", "12:00", "08:00", "")
+        assertTrue(model.state.value.invalidVisit)
+        assertNull(repository.requestedVisit)
+
+        model.requestVisit("2099-06-01", "08:00", "12:00", "")
+        advanceUntilIdle()
+        assertEquals(TechnicalVisitInput("2099-06-01", "08:00", "12:00", null), repository.requestedVisit)
+        assertEquals(IncidentState.VisitRequested, model.state.value.detail?.incident?.state)
+    }
+
     private inner class FakeSupportRepository(
         private val incidents: List<Incident> = emptyList(),
         private val registerResult: ApiResult<Incident> = ApiResult.Success(incident("new")),
     ) : SupportRepository {
         var registered: RegisterIncidentInput? = null
+        var requestedVisit: TechnicalVisitInput? = null
 
         override suspend fun getIncidents(): ApiResult<List<Incident>> = ApiResult.Success(incidents)
+
+        override suspend fun getIncident(id: String): ApiResult<Incident> = ApiResult.Success(incident(id))
+
+        override suspend fun getHistory(id: String): ApiResult<List<IncidentProgress>> = ApiResult.Success(emptyList())
+
+        override suspend fun requestVisit(id: String, input: TechnicalVisitInput): ApiResult<Incident> {
+            requestedVisit = input
+            return ApiResult.Success(incident(id, IncidentState.VisitRequested))
+        }
 
         override suspend fun registerIncident(input: RegisterIncidentInput): ApiResult<Incident> {
             registered = input

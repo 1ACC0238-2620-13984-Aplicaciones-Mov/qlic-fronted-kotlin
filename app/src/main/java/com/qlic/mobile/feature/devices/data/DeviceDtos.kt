@@ -6,11 +6,15 @@ data class RegisterDeviceDto(
     @SerializedName("qrCodePayload") val qrCodePayload: String,
     @SerializedName("serialNumber") val serialNumber: String,
     @SerializedName("model") val model: String,
-    @SerializedName("accountId") val accountId: String,
 )
 
 data class AssignWaterPointDto(
     @SerializedName("waterPointId") val waterPointId: String,
+)
+
+data class UpdateDeviceDto(
+    @SerializedName("name") val name: String?,
+    @SerializedName("waterPointId") val waterPointId: String?,
 )
 
 data class DeviceDto(
@@ -22,4 +26,5 @@ data class DeviceDto(
     @SerializedName("status") val status: String,
     @SerializedName("batteryPercentage") val batteryPercentage: Int,
     @SerializedName("lastSyncAt") val lastSyncAt: String,
+    @SerializedName("name") val name: String? = null,
 )

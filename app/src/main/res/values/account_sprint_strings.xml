@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_switch_title">Switch account</string>
+    <string name="auth_switch_description">Enter your password to sign in to %1$s.</string>
+    <string name="auth_switch_access_denied">You no longer have access to this account.</string>
+    <string name="auth_view_terms">View terms and conditions</string>
+    <string name="auth_terms_unavailable">The terms could not be loaded.</string>
+    <string name="auth_terms_version">Version %1$s · Updated %2$s</string>
+    <string name="account_cancel">Cancel</string>
+    <string name="account_close">Close</string>
+    <string name="account_phone">Phone number</string>
+    <string name="account_premises_name">Account name</string>
+    <string name="account_permission">Access level</string>
+    <string name="account_permission_owner">Owner</string>
+    <string name="account_edit_profile">Edit profile</string>
+    <string name="account_save_profile">Save profile</string>
+    <string name="account_profile_saved">Profile saved.</string>
+    <string name="account_profile_invalid">Check the required names and the length of each field.</string>
+    <string name="account_profile_unavailable">We could not load or save your profile.</string>
+    <string name="sharing_shared_heading">Accounts shared with you</string>
+    <string name="sharing_shared_empty">No one has shared an account with you yet.</string>
+    <string name="sharing_own_account">your own account</string>
+    <string name="sharing_own_account_action">Switch to my account</string>
+    <string name="sharing_switch_account">Open account</string>
+    <string name="sharing_active_account">Active account</string>
+    <string name="sharing_refresh">Refresh accounts and invitations</string>
+    <string name="sharing_invitation_unavailable">This invitation is no longer available.</string>
+    <string name="sharing_invitation_pending">Pending</string>
+    <string name="sharing_invitation_accepted">Accepted</string>
+    <string name="sharing_invitation_expired">Expired</string>
+</resources>

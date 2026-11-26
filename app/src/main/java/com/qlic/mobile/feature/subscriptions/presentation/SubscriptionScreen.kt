@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.qlic.mobile.R
@@ -23,8 +24,11 @@ import com.qlic.mobile.core.designsystem.QlicButton
 import com.qlic.mobile.feature.subscriptions.domain.PaymentRecord
 import com.qlic.mobile.feature.subscriptions.domain.PaymentStatus
 import com.qlic.mobile.feature.subscriptions.domain.Plan
+import com.qlic.mobile.feature.subscriptions.domain.PlanOption
 import com.qlic.mobile.feature.subscriptions.domain.Subscription
 import com.qlic.mobile.feature.subscriptions.domain.SubscriptionStatus
+import java.text.NumberFormat
+import java.util.Currency
 
 @Composable
 fun SubscriptionScreen(
@@ -35,6 +39,7 @@ fun SubscriptionScreen(
     onChangePlan: (Plan) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    canWrite: Boolean = true,
 ) {
     Column(
         modifier = modifier
@@ -55,19 +60,21 @@ fun SubscriptionScreen(
             state.error != null -> SubscriptionErrorContent(state.error, onRetry)
             else -> {
                 if (state.subscription == null) {
-                    NoSubscriptionCard(state.isSubmitting, onStartTrial)
+                    NoSubscriptionCard(state.isSubmitting, onStartTrial, canWrite)
                 } else {
-                    CurrentSubscriptionCard(state.subscription, state.isSubmitting, onCancel)
+                    CurrentSubscriptionCard(state.subscription, state.isSubmitting, onCancel, canWrite)
                 }
 
                 Text(stringResource(R.string.subscription_plans_title), style = MaterialTheme.typography.titleLarge)
-                state.purchasablePlans.forEach { plan ->
+                state.catalogError?.let { SubscriptionErrorContent(it, onRetry) }
+                state.plans.forEach { option ->
                     PlanCard(
-                        plan = plan,
+                        option = option,
                         currentSubscription = state.subscription,
                         isSubmitting = state.isSubmitting,
                         onPurchase = onPurchase,
                         onChangePlan = onChangePlan,
+                        canWrite = canWrite,
                     )
                 }
 
@@ -90,7 +97,7 @@ fun SubscriptionScreen(
 }
 
 @Composable
-private fun NoSubscriptionCard(isSubmitting: Boolean, onStartTrial: () -> Unit) {
+private fun NoSubscriptionCard(isSubmitting: Boolean, onStartTrial: () -> Unit, canWrite: Boolean) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -98,7 +105,7 @@ private fun NoSubscriptionCard(isSubmitting: Boolean, onStartTrial: () -> Unit) 
         ) {
             Text(stringResource(R.string.subscription_none_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.subscription_none_body))
-            QlicButton(
+            if (canWrite) QlicButton(
                 text = stringResource(R.string.subscription_start_trial),
                 onClick = onStartTrial,
                 enabled = !isSubmitting,
@@ -112,6 +119,7 @@ private fun CurrentSubscriptionCard(
     subscription: Subscription,
     isSubmitting: Boolean,
     onCancel: () -> Unit,
+    canWrite: Boolean,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -129,8 +137,8 @@ private fun CurrentSubscriptionCard(
             subscription.nextBillingPlan?.let { nextPlan ->
                 Text(stringResource(R.string.subscription_next_plan, stringResource(nextPlan.labelResource())))
             }
-            if (subscription.status == SubscriptionStatus.Active ||
-                subscription.status == SubscriptionStatus.TrialActive
+            if (canWrite && (subscription.status == SubscriptionStatus.Active ||
+                subscription.status == SubscriptionStatus.TrialActive)
             ) {
                 QlicButton(
                     text = stringResource(R.string.subscription_cancel),
@@ -144,12 +152,19 @@ private fun CurrentSubscriptionCard(
 
 @Composable
 private fun PlanCard(
-    plan: Plan,
+    option: PlanOption,
     currentSubscription: Subscription?,
     isSubmitting: Boolean,
     onPurchase: (Plan) -> Unit,
     onChangePlan: (Plan) -> Unit,
+    canWrite: Boolean,
 ) {
+    val plan = option.plan
+    val locale = LocalConfiguration.current.locales[0]
+    val price = runCatching {
+        NumberFormat.getCurrencyInstance(locale).apply { currency = Currency.getInstance(option.currency) }
+            .format(option.monthlyPrice)
+    }.getOrElse { "${option.monthlyPrice.toPlainString()} ${option.currency}" }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -162,14 +177,17 @@ private fun PlanCard(
                 Text(stringResource(plan.labelResource()), style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(
-                        R.string.subscription_price,
-                        plan.monthlyPriceSoles.toPlainString(),
+                        R.string.sprint_plan_price,
+                        price,
+                        option.billingPeriodDays,
                     ),
                 )
             }
-            Text(stringResource(R.string.subscription_water_points, plan.maxWaterPoints))
+            Text(stringResource(R.string.subscription_water_points, option.maxWaterPoints))
+            Text(stringResource(R.string.sprint_plan_authorized_users, option.maxAuthorizedUsers))
+            if (option.technicalVisitsIncluded) Text(stringResource(R.string.sprint_plan_visits))
             val alreadyCurrent = currentSubscription?.currentPlan == plan
-            QlicButton(
+            if (canWrite && option.purchasable) QlicButton(
                 text = when {
                     alreadyCurrent -> stringResource(R.string.subscription_current_button)
                     currentSubscription == null -> stringResource(R.string.subscription_purchase)
@@ -218,6 +236,7 @@ private fun SubscriptionErrorContent(error: SubscriptionError, onRetry: () -> Un
     val message = when (error) {
         SubscriptionError.Network -> R.string.subscription_error_network
         SubscriptionError.Unauthorized -> R.string.subscription_error_session
+        SubscriptionError.Forbidden -> R.string.sprint_error_forbidden
         SubscriptionError.Server -> R.string.subscription_error_server
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

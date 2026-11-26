@@ -237,7 +237,7 @@
     <string name="consumption_opening">Hora de apertura (HH:mm)</string>
     <string name="consumption_closing">Hora de cierre (HH:mm)</string>
     <string name="consumption_days">Días de actividad</string>
-    <string name="consumption_invalid">Ingresa las horas como HH:mm y elige al menos un día.</string>
+    <string name="consumption_invalid">Ingresa horas distintas de apertura y cierre en formato HH:mm y elige al menos un día.</string>
     <string name="consumption_saved">Horario guardado.</string>
     <string name="consumption_save">Guardar horario</string>
     <string name="consumption_report_heading">Últimos 7 días</string>

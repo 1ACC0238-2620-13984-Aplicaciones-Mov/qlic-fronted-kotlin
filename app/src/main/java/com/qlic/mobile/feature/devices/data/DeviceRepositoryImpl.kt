@@ -12,27 +12,29 @@ class DeviceRepositoryImpl(
     private val api: DeviceApi,
     private val sessionSnapshot: SessionSnapshot,
 ) : DeviceRepository {
-    override suspend fun getDevices(): ApiResult<List<Device>> {
-        val accountId = sessionSnapshot.currentSession()?.accountId
-            ?: return ApiResult.Unauthorized
-        return apiCall { api.getDevices(accountId) }.map { devices ->
+    override suspend fun getDevices(locationId: String?): ApiResult<List<Device>> {
+        if (sessionSnapshot.currentSession() == null) return ApiResult.Unauthorized
+        return apiCall { api.getDevices(locationId) }.map { devices ->
             devices.map { it.toDomain() }
         }
     }
 
     override suspend fun registerDevice(input: RegisterDeviceInput): ApiResult<Device> {
-        val accountId = sessionSnapshot.currentSession()?.accountId
-            ?: return ApiResult.Unauthorized
+        if (sessionSnapshot.currentSession() == null) return ApiResult.Unauthorized
         return apiCall {
             api.registerDevice(
                 RegisterDeviceDto(
                     qrCodePayload = input.qrCodePayload,
                     serialNumber = input.serialNumber,
                     model = input.model,
-                    accountId = accountId,
                 ),
             )
         }.map { it.toDomain() }
+    }
+
+    override suspend fun renameDevice(deviceId: String, name: String?, waterPointId: String?): ApiResult<Device> {
+        if (sessionSnapshot.currentSession() == null) return ApiResult.Unauthorized
+        return apiCall { api.updateDevice(deviceId, UpdateDeviceDto(name, waterPointId)) }.map { it.toDomain() }
     }
 
     override suspend fun assignWaterPoint(
@@ -61,6 +63,7 @@ class DeviceRepositoryImpl(
         },
         batteryPercentage = batteryPercentage,
         lastSyncAt = lastSyncAt,
+        name = name,
     )
 
     private inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (this) {

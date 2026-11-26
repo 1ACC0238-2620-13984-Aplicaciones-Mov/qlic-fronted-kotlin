@@ -237,7 +237,7 @@
     <string name="consumption_opening">Opening time (HH:mm)</string>
     <string name="consumption_closing">Closing time (HH:mm)</string>
     <string name="consumption_days">Active days</string>
-    <string name="consumption_invalid">Enter times as HH:mm and select at least one active day.</string>
+    <string name="consumption_invalid">Enter different opening and closing times as HH:mm and select at least one active day.</string>
     <string name="consumption_saved">Schedule saved.</string>
     <string name="consumption_save">Save schedule</string>
     <string name="consumption_report_heading">Last 7 days</string>

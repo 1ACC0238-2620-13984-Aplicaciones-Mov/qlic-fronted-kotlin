@@ -7,61 +7,29 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.qlic.mobile.app.QlicRoot
+import com.qlic.mobile.feature.account.AccountViewModel
 import com.qlic.mobile.feature.alerts.presentation.AlertsViewModel
 import com.qlic.mobile.feature.auth.presentation.AuthViewModel
 import com.qlic.mobile.feature.dashboard.presentation.DashboardViewModel
 import com.qlic.mobile.feature.devices.presentation.DevicesViewModel
 import com.qlic.mobile.feature.consumption.presentation.ConsumptionViewModel
 import com.qlic.mobile.feature.sharing.presentation.SharingViewModel
+import com.qlic.mobile.feature.reports.presentation.ReportsViewModel
+import com.qlic.mobile.feature.tanks.presentation.TanksViewModel
 import com.qlic.mobile.feature.subscriptions.presentation.SubscriptionViewModel
 import com.qlic.mobile.feature.support.presentation.SupportViewModel
 
 class MainActivity : AppCompatActivity() {
+    private val app get() = application as QlicApplication
+
     private val authViewModel: AuthViewModel by viewModels {
-        val app = application as QlicApplication
-        AuthViewModel.Factory(app.signInUseCase, app.signUpUseCase, app.sessionStore)
+        AuthViewModel.Factory(app.signInUseCase, app.signUpUseCase, app.sessionStore, app.authRepository::getTerms)
     }
 
-    private val devicesViewModel: DevicesViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory { DevicesViewModel(app.deviceRepository) }
-    }
-
-    private val alertsViewModel: AlertsViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory { AlertsViewModel(app.alertRepository) }
-    }
-
-    private val subscriptionViewModel: SubscriptionViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory { SubscriptionViewModel(app.subscriptionRepository) }
-    }
-
-    private val consumptionViewModel: ConsumptionViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory { ConsumptionViewModel(app.consumptionRepository) }
-    }
-
-    private val supportViewModel: SupportViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory { SupportViewModel(app.supportRepository) }
-    }
-
-    private val sharingViewModel: SharingViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory { SharingViewModel(app.sharingRepository) }
-    }
-
-    private val dashboardViewModel: DashboardViewModel by viewModels {
-        val app = application as QlicApplication
-        QlicViewModelFactory {
-            DashboardViewModel(
-                deviceRepository = app.deviceRepository,
-                alertRepository = app.alertRepository,
-                subscriptionRepository = app.subscriptionRepository,
-            )
-        }
+    private val sessionModels: SessionViewModels by viewModels {
+        QlicViewModelFactory { SessionViewModels(app) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,18 +37,85 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContent {
             QlicRoot(
-                languageRepository = (application as QlicApplication).languageRepository,
+                languageRepository = app.languageRepository,
                 authViewModel = authViewModel,
-                dashboardViewModel = dashboardViewModel,
-                devicesViewModel = devicesViewModel,
-                alertsViewModel = alertsViewModel,
-                subscriptionViewModel = subscriptionViewModel,
-                consumptionViewModel = consumptionViewModel,
-                supportViewModel = supportViewModel,
-                sharingViewModel = sharingViewModel,
+                sessionModels = sessionModels,
             )
         }
     }
+}
+
+internal class SessionViewModels(private val app: QlicApplication) : ViewModel() {
+    private var active: QlicSession? = null
+
+    fun open(id: String, canWrite: Boolean, isOwner: Boolean): QlicSession {
+        active?.takeIf { it.id == id }?.let { return it }
+        closeSession()
+        return QlicSession(id, app, canWrite, isOwner).also { active = it }
+    }
+
+    fun closeSession() {
+        active?.let {
+            it.clear(clearCache = true)
+        }
+        active = null
+    }
+
+    override fun onCleared() {
+        active?.clear()
+    }
+}
+
+internal class QlicSession(
+    val id: String,
+    app: QlicApplication,
+    private val canWrite: Boolean,
+    private val isOwner: Boolean,
+) {
+    private val store = ViewModelStore()
+    private val api = app.apiForSession(id)
+
+    val dashboard by lazy { model {
+        DashboardViewModel(
+            deviceRepository = api.deviceRepository,
+            alertRepository = api.alertRepository,
+            subscriptionRepository = api.subscriptionRepository,
+            monitoringRepository = api.monitoringRepository,
+        )
+    } }
+    val devices by lazy { model {
+        DevicesViewModel(api.deviceRepository, monitoringRepository = api.monitoringRepository, canWrite = canWrite)
+    } }
+    val alerts by lazy { model { AlertsViewModel(api.alertRepository, canWrite = canWrite) } }
+    val subscription by lazy { model { SubscriptionViewModel(api.subscriptionRepository, canWrite = canWrite) } }
+    val consumption by lazy { model { ConsumptionViewModel(api.consumptionRepository, canWrite = canWrite) } }
+    val support by lazy { model {
+        SupportViewModel(
+            repository = api.supportRepository,
+            canWrite = canWrite,
+            getDevices = { api.deviceRepository.getDevices() },
+            getWaterPoints = { api.monitoringRepository.getWaterPoints() },
+        )
+    } }
+    val sharing by lazy { model { SharingViewModel(api.sharingRepository, canManage = isOwner) } }
+    val account by lazy { model { AccountViewModel(api.accounts) } }
+    val reports by lazy { model { ReportsViewModel(api.reportsApi) } }
+    val tanks by lazy { model {
+        TanksViewModel(
+            api = api.tanksApi,
+            canWrite = canWrite,
+            locations = api.monitoringRepository::getLocations,
+            devices = { api.deviceRepository.getDevices() },
+        )
+    } }
+
+    fun clear(clearCache: Boolean = false) {
+        store.clear()
+        if (clearCache) api.monitoringRepository.clearCache()
+    }
+
+    private inline fun <reified T : ViewModel> model(noinline create: () -> T): T =
+        ViewModelProvider.create(store, QlicViewModelFactory(create))[T::class]
 }
 
 private class QlicViewModelFactory<T : ViewModel>(

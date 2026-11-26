@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitoring_telemetry">Monitoreo de agua</string>
+    <string name="monitoring_all_locations">Todas las ubicaciones</string>
+    <string name="monitoring_select_location">Selecciona una ubicación</string>
+    <string name="monitoring_cached">Copia sin conexión del %1$s</string>
+    <string name="monitoring_refresh">Actualizar monitoreo</string>
+    <string name="monitoring_no_readings">Aún no hay lecturas</string>
+    <string name="monitoring_today">Hoy · %1$s L</string>
+    <string name="monitoring_month">Este mes · %1$s L</string>
+    <string name="monitoring_flow">Caudal · %1$s L/min</string>
+    <string name="monitoring_pressure">Presión · %1$s bar</string>
+    <string name="monitoring_no_pressure">Sin medición reciente de presión</string>
+    <string name="monitoring_last_reading">Última lectura · %1$s</string>
+    <string name="monitoring_water_points">Puntos de agua</string>
+    <string name="monitoring_no_points">No se encontraron puntos de agua</string>
+    <string name="monitoring_no_locations">No se encontraron ubicaciones</string>
+    <string name="monitoring_location_error">No se pudieron cargar las ubicaciones.</string>
+    <string name="monitoring_telemetry_error">No se pudieron cargar los datos de monitoreo.</string>
+    <string name="monitoring_network_error">Revisa tu conexión para cargar los datos de monitoreo.</string>
+    <string name="monitoring_forbidden">Esta cuenta no tiene permiso para esta acción.</string>
+    <string name="monitoring_conflict">Este elemento ya está registrado o entra en conflicto con los datos existentes.</string>
+    <string name="monitoring_invalid">Revisa los datos y vuelve a intentarlo.</string>
+    <string name="monitoring_catalog_loading">Cargando ubicaciones y puntos de agua…</string>
+    <string name="monitoring_add_location">Agregar ubicación</string>
+    <string name="monitoring_location_name">Nombre de la ubicación</string>
+    <string name="monitoring_add_point">Agregar punto de agua</string>
+    <string name="monitoring_point_name">Nombre del punto de agua</string>
+    <string name="monitoring_rename_device">Cambiar nombre</string>
+    <string name="monitoring_device_name">Nombre del dispositivo</string>
+    <string name="monitoring_unassigned">Sin asignar</string>
+    <string name="monitoring_point_unavailable">Punto no disponible</string>
+    <string name="monitoring_device_point">Punto de agua · %1$s</string>
+    <string name="monitoring_point_location">%1$s (%2$s)</string>
+    <string name="monitoring_cancel">Cancelar</string>
+</resources>

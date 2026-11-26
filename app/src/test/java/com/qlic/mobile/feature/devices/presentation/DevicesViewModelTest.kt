@@ -104,6 +104,37 @@ class DevicesViewModelTest {
         assertEquals(0, repository.assignCalls)
     }
 
+    @Test
+    fun `read only session cannot register rename or assign a device`() = runTest {
+        val repository = FakeDeviceRepository().apply {
+            devicesResult = ApiResult.Success(listOf(device()))
+        }
+        val viewModel = DevicesViewModel(repository, StandardTestDispatcher(testScheduler), canWrite = false)
+        advanceUntilIdle()
+
+        viewModel.registerDevice("qr-code", "QL-123", "Qlic")
+        viewModel.assignWaterPoint("device-id", "5ab53331-3e18-4491-960d-ca2e2c73f9c8")
+        viewModel.renameDevice("device-id", "Kitchen")
+        advanceUntilIdle()
+
+        assertEquals(0, repository.registerCalls)
+        assertEquals(0, repository.assignCalls)
+        assertEquals(0, repository.renameCalls)
+    }
+
+    @Test
+    fun `selecting a location reloads the devices for that location`() = runTest {
+        val repository = FakeDeviceRepository()
+        val viewModel = DevicesViewModel(repository, StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+
+        viewModel.selectLocation("location-b")
+        advanceUntilIdle()
+
+        assertEquals("location-b", repository.requestedLocation)
+        assertEquals("location-b", viewModel.state.value.selectedLocationId)
+    }
+
     private fun device() = Device(
         id = "device-id",
         serialNumber = "QL-123",
@@ -120,8 +151,18 @@ class DevicesViewModelTest {
         var registerGate: CompletableDeferred<ApiResult<Device>>? = null
         var registerCalls = 0
         var assignCalls = 0
+        var renameCalls = 0
+        var requestedLocation: String? = null
 
-        override suspend fun getDevices(): ApiResult<List<Device>> = devicesResult
+        override suspend fun getDevices(locationId: String?): ApiResult<List<Device>> {
+            requestedLocation = locationId
+            return devicesResult
+        }
+
+        override suspend fun renameDevice(deviceId: String, name: String?, waterPointId: String?): ApiResult<Device> {
+            renameCalls++
+            return ApiResult.Success(device().copy(name = name, waterPointId = waterPointId))
+        }
 
         override suspend fun registerDevice(input: RegisterDeviceInput): ApiResult<Device> {
             registerCalls++

@@ -1,24 +1,40 @@
 package com.qlic.mobile.core.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,16 +43,17 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navOptions
 import com.qlic.mobile.R
-import com.qlic.mobile.core.designsystem.QlicButton
-import com.qlic.mobile.core.designsystem.UnavailableFeature
 import com.qlic.mobile.core.localization.AppLanguage
 import com.qlic.mobile.feature.account.AccountScreen
 import com.qlic.mobile.feature.account.AccountUiState
+import com.qlic.mobile.feature.account.AccountViewModel
 import com.qlic.mobile.feature.alerts.presentation.AlertDetailScreen
 import com.qlic.mobile.feature.alerts.presentation.AlertSettingsScreen
 import com.qlic.mobile.feature.alerts.presentation.AlertsScreen
 import com.qlic.mobile.feature.alerts.presentation.AlertsUiState
 import com.qlic.mobile.feature.alerts.presentation.AlertsViewModel
+import com.qlic.mobile.feature.alerts.domain.AlertState
+import com.qlic.mobile.feature.auth.presentation.QlicLanguagePicker
 import com.qlic.mobile.feature.dashboard.presentation.DashboardError
 import com.qlic.mobile.feature.dashboard.presentation.DashboardScreen
 import com.qlic.mobile.feature.dashboard.presentation.DashboardSection
@@ -52,6 +69,10 @@ import com.qlic.mobile.feature.consumption.presentation.ConsumptionViewModel
 import com.qlic.mobile.feature.sharing.presentation.SharingScreen
 import com.qlic.mobile.feature.sharing.presentation.SharingUiState
 import com.qlic.mobile.feature.sharing.presentation.SharingViewModel
+import com.qlic.mobile.feature.reports.presentation.ReportsScreen
+import com.qlic.mobile.feature.reports.presentation.ReportsViewModel
+import com.qlic.mobile.feature.tanks.presentation.TanksScreen
+import com.qlic.mobile.feature.tanks.presentation.TanksViewModel
 import com.qlic.mobile.feature.subscriptions.presentation.SubscriptionScreen
 import com.qlic.mobile.feature.support.presentation.SupportScreen
 import com.qlic.mobile.feature.support.presentation.SupportUiState
@@ -72,6 +93,13 @@ fun QlicNavHost(
     sharingViewModel: SharingViewModel?,
     accountState: AccountUiState,
     onSignOut: () -> Unit,
+    accountViewModel: AccountViewModel? = null,
+    reportsViewModel: ReportsViewModel? = null,
+    tanksViewModel: TanksViewModel? = null,
+    canWrite: Boolean = true,
+    isOwner: Boolean = true,
+    requiresSignIn: Boolean = false,
+    onSwitchAccount: (String?, String?) -> Unit = { _, _ -> },
 ) {
     val dashboardState = if (dashboardViewModel != null) {
         val state by dashboardViewModel.state.collectAsStateWithLifecycle()
@@ -122,34 +150,85 @@ fun QlicNavHost(
     }
 
     val navController = rememberNavController()
+    val pointNames = (devicesState.waterPoints + supportState.waterPoints).associate { it.id to it.name }
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
+    val currentRoute = backStackEntry?.destination?.route
+    val selectedTab = when (currentRoute) {
+        QlicDestination.AlertDetail.route, QlicDestination.AlertSettings.route -> QlicDestination.Alerts.route
+        QlicDestination.ActivityHours.route -> QlicDestination.Reports.route
+        QlicDestination.Devices.route, QlicDestination.DeviceRegistration.route,
+        QlicDestination.Tanks.route, QlicDestination.Subscription.route -> QlicDestination.Business.route
+        QlicDestination.Support.route, QlicDestination.Sharing.route,
+        QlicDestination.Account.route -> QlicDestination.More.route
+        else -> currentRoute
+    }
+
+    fun navigateTab(destination: QlicDestination) {
+        navController.navigate(
+            destination.route,
+            navOptions {
+                popUpTo(QlicDestination.Dashboard.route) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            },
+        )
+    }
 
     Scaffold(
+        topBar = {
+            Column {
+                QlicAppHeader(
+                    accountName = accountState.fullName,
+                    openAlerts = alertsState.alerts.count { it.state == AlertState.Active },
+                    onDashboard = { navigateTab(QlicDestination.Dashboard) },
+                    onAlerts = { navigateTab(QlicDestination.Alerts) },
+                    onAccount = { navController.navigate(QlicDestination.Account.route) { launchSingleTop = true } },
+                )
+                if (requiresSignIn) {
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Text(stringResource(R.string.sprint_legacy_session))
+                            TextButton(onClick = onSignOut) { Text(stringResource(R.string.sprint_sign_in_again)) }
+                        }
+                    }
+                }
+            }
+        },
         bottomBar = {
-            NavigationBar {
-                QlicDestination.primary.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true,
-                        onClick = {
-                            navController.navigate(
-                                destination.route,
-                                navOptions {
-                                    popUpTo(QlicDestination.Dashboard.route) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                },
-                            )
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(requireNotNull(destination.iconRes)),
-                                contentDescription = stringResource(destination.labelRes),
-                            )
-                        },
-                        label = { Text(stringResource(destination.labelRes)) },
-                        modifier = Modifier.testTag("bottom-nav-${destination.route}"),
-                    )
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).navigationBarsPadding()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(
+                    modifier = Modifier.height(70.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0),
+                ) {
+                    QlicDestination.primary.forEach { destination ->
+                        NavigationBarItem(
+                            selected = selectedTab == destination.route,
+                            onClick = { navigateTab(destination) },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(requireNotNull(destination.iconRes)),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    stringResource(destination.labelRes),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                            modifier = Modifier.testTag("bottom-nav-${destination.route}"),
+                        )
+                    }
                 }
             }
         },
@@ -160,12 +239,15 @@ fun QlicNavHost(
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(QlicDestination.Dashboard.route) {
+                LaunchedEffect(dashboardViewModel) { dashboardViewModel?.refreshOnReturn() }
                 DashboardScreen(
                     state = dashboardState,
                     onRetryDevices = { dashboardViewModel?.retryDevices() },
                     onRetryAlerts = { dashboardViewModel?.retryAlerts() },
                     onRetrySubscription = { dashboardViewModel?.retrySubscription() },
                     modifier = Modifier.testTag("screen-dashboard"),
+                    onSelectLocation = { dashboardViewModel?.selectLocation(it) },
+                    onRetryTelemetry = { dashboardViewModel?.retryTelemetry() },
                 )
             }
             composable(QlicDestination.Alerts.route) {
@@ -182,9 +264,22 @@ fun QlicNavHost(
                         navController.navigate(QlicDestination.AlertSettings.route)
                     },
                     modifier = Modifier.testTag("screen-alerts"),
+                    canWrite = canWrite,
+                    pointNames = pointNames,
                 )
             }
             composable(QlicDestination.Reports.route) {
+                if (reportsViewModel != null) {
+                    ReportsScreen(
+                        viewModel = reportsViewModel,
+                        onOpenActivityHours = { navController.navigate(QlicDestination.ActivityHours.route) },
+                        modifier = Modifier.testTag("screen-reports"),
+                    )
+                } else {
+                    Text(stringResource(R.string.nav_reports), Modifier.testTag("screen-reports"))
+                }
+            }
+            composable(QlicDestination.ActivityHours.route) {
                 ConsumptionScreen(
                     state = consumptionState,
                     onRetry = { consumptionViewModel?.retry() },
@@ -192,7 +287,9 @@ fun QlicNavHost(
                     onClosingChanged = { consumptionViewModel?.onClosingChanged(it) },
                     onDayToggled = { consumptionViewModel?.toggleDay(it) },
                     onSave = { consumptionViewModel?.saveSchedule() },
-                    modifier = Modifier.testTag("screen-reports"),
+                    modifier = Modifier.testTag("screen-activity-hours"),
+                    canWrite = canWrite,
+                    onRetryReport = { consumptionViewModel?.retryReport() },
                 )
             }
             composable(QlicDestination.Business.route) {
@@ -215,36 +312,62 @@ fun QlicNavHost(
                 DevicesScreen(
                     state = devicesState,
                     onRetry = { devicesViewModel?.retry() },
-                    onRegisterClick = { navController.navigate(QlicDestination.DeviceRegistration.route) },
+                    onRegisterClick = {
+                        if (canWrite) navController.navigate(QlicDestination.DeviceRegistration.route)
+                    },
                     onAssignClick = { deviceId, waterPointId ->
                         devicesViewModel?.assignWaterPoint(deviceId, waterPointId)
                     },
                     modifier = Modifier.testTag("screen-devices"),
+                    canWrite = canWrite,
+                    onSelectLocation = { devicesViewModel?.selectLocation(it) },
+                    onRenameDevice = { deviceId, name -> devicesViewModel?.renameDevice(deviceId, name) },
+                    onCreateLocation = { devicesViewModel?.createLocation(it) },
+                    onCreateWaterPoint = { locationId, name -> devicesViewModel?.createWaterPoint(locationId, name) },
                 )
             }
             composable(QlicDestination.DeviceRegistration.route) {
-                DeviceRegistrationScreen(
-                    state = devicesState,
-                    onSubmit = { qr, serial, model -> devicesViewModel?.registerDevice(qr, serial, model) },
-                    modifier = Modifier.testTag("screen-device-registration"),
-                )
+                if (canWrite) {
+                    DeviceRegistrationScreen(
+                        state = devicesState,
+                        onSubmit = { qr, serial, model -> devicesViewModel?.registerDevice(qr, serial, model) },
+                        modifier = Modifier.testTag("screen-device-registration"),
+                    )
+                }
             }
             composable(QlicDestination.Tanks.route) {
-                UnavailableScreen(
-                    R.string.tanks_unavailable_title,
-                    R.string.tanks_unavailable_body,
-                    "screen-tanks",
-                )
+                if (tanksViewModel != null) {
+                    TanksScreen(
+                        viewModel = tanksViewModel,
+                        modifier = Modifier.testTag("screen-tanks"),
+                        onOpenDevices = { navController.navigate(QlicDestination.Devices.route) },
+                    )
+                } else {
+                    Text(stringResource(R.string.nav_tanks), Modifier.testTag("screen-tanks"))
+                }
             }
             composable(QlicDestination.Support.route) {
+                LaunchedEffect(supportViewModel) { supportViewModel?.loadTargets() }
                 SupportScreen(
                     state = supportState,
-                    devices = devicesState.devices,
-                    onRetry = { supportViewModel?.retry() },
+                    devices = supportState.devices,
+                    onRetry = {
+                        supportViewModel?.retry()
+                        supportViewModel?.loadTargets()
+                    },
                     onDescriptionChanged = { supportViewModel?.onDescriptionChanged(it) },
-                    onDeviceSelected = { supportViewModel?.onDeviceSelected(it) },
+                    onTargetSelected = { type, id -> supportViewModel?.onTargetSelected(type, id) },
                     onSubmit = { supportViewModel?.submit() },
                     modifier = Modifier.testTag("screen-support"),
+                    canWrite = canWrite,
+                    waterPoints = supportState.waterPoints,
+                    alerts = alertsState.alerts,
+                    onOpenIncident = { supportViewModel?.openIncident(it) },
+                    onCloseIncident = { supportViewModel?.closeIncident() },
+                    onRequestVisit = { date, from, to, notes -> supportViewModel?.requestVisit(date, from, to, notes) },
+                    visitCovered = subscriptionState.plans.firstOrNull {
+                        it.plan == subscriptionState.subscription?.currentPlan
+                    }?.technicalVisitsIncluded,
                 )
             }
             composable(QlicDestination.Sharing.route) {
@@ -257,10 +380,14 @@ fun QlicNavHost(
                     onAccept = { sharingViewModel?.accept(it) },
                     onRevoke = { sharingViewModel?.revoke(it) },
                     modifier = Modifier.testTag("screen-sharing"),
+                    canManage = isOwner,
+                    activeAccountId = accountState.accountId,
+                    isSharedSession = !isOwner,
+                    onSwitchAccount = onSwitchAccount,
                 )
             }
             composable(QlicDestination.Account.route) {
-                AccountScreen(accountState, onSignOut)
+                AccountScreen(accountState, onSignOut, viewModel = accountViewModel)
             }
             composable(
                 route = QlicDestination.AlertDetail.route,
@@ -271,10 +398,12 @@ fun QlicNavHost(
                     onBack = navController::navigateUp,
                     onAcknowledge = { alertsViewModel?.acknowledgeSelectedAlert(it) },
                     modifier = Modifier.testTag("screen-alert-detail"),
+                    canWrite = canWrite,
+                    pointNames = pointNames,
                 )
             }
             composable(QlicDestination.AlertSettings.route) {
-                AlertSettingsScreen(
+                if (canWrite) AlertSettingsScreen(
                     state = alertsState,
                     onBack = navController::navigateUp,
                     onSaveThreshold = { waterPoint, period, limit, baseline ->
@@ -299,6 +428,7 @@ fun QlicNavHost(
                     onChangePlan = { subscriptionViewModel?.changePlan(it) },
                     onCancel = { subscriptionViewModel?.cancel() },
                     modifier = Modifier.testTag("screen-subscription"),
+                    canWrite = canWrite,
                 )
             }
         }
@@ -315,23 +445,27 @@ private fun BusinessScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("screen-business")
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.business_title), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.business_body), style = MaterialTheme.typography.bodyLarge)
-        QlicButton(
-            text = stringResource(R.string.nav_devices),
+        NavigationTile(
+            title = R.string.nav_devices,
+            icon = R.drawable.ic_device_tile,
             onClick = onDevicesClick,
             modifier = Modifier.testTag("business-devices"),
         )
-        QlicButton(
-            text = stringResource(R.string.nav_tanks),
+        NavigationTile(
+            title = R.string.nav_tanks,
+            icon = R.drawable.ic_tank_tile,
             onClick = onTanksClick,
             modifier = Modifier.testTag("business-tanks"),
+            subtitle = R.string.tanks_body,
         )
-        QlicButton(
-            text = stringResource(R.string.subscription_title),
+        NavigationTile(
+            title = R.string.subscription_title,
+            icon = R.drawable.ic_billing_tile,
             onClick = onSubscriptionClick,
             modifier = Modifier.testTag("business-subscription"),
         )
@@ -350,62 +484,67 @@ private fun MoreScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("screen-more")
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.more_title), style = MaterialTheme.typography.headlineMedium)
-        QlicButton(stringResource(R.string.nav_support), onSupportClick)
-        QlicButton(
-            stringResource(R.string.sharing_title),
+        NavigationTile(R.string.nav_support, R.drawable.ic_support_tile, onSupportClick, subtitle = R.string.support_body)
+        NavigationTile(
+            R.string.sharing_title,
+            R.drawable.ic_account_tile,
             onSharingClick,
             modifier = Modifier.testTag("more-sharing"),
         )
-        QlicButton(
-            stringResource(R.string.nav_account),
+        NavigationTile(
+            R.string.nav_account,
+            R.drawable.ic_account_tile,
             onAccountClick,
             modifier = Modifier.testTag("more-account"),
+            subtitle = R.string.account_body,
         )
         Text(stringResource(R.string.language_heading), style = MaterialTheme.typography.titleMedium)
-        LanguageControls(selectedLanguage, onLanguageSelected)
+        QlicLanguagePicker(selectedLanguage, onLanguageSelected)
     }
 }
 
 @Composable
-private fun LanguageControls(
-    selectedLanguage: AppLanguage,
-    onLanguageSelected: (AppLanguage) -> Unit,
+private fun NavigationTile(
+    title: Int,
+    icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: Int? = null,
 ) {
-    QlicButton(
-        text = stringResource(R.string.language_english),
-        onClick = { onLanguageSelected(AppLanguage.English) },
-    )
-    QlicButton(
-        text = stringResource(R.string.language_spanish),
-        onClick = { onLanguageSelected(AppLanguage.SpanishLatinAmerica) },
-    )
-    Text(
-        text = stringResource(
-            if (selectedLanguage == AppLanguage.English) {
-                R.string.language_selected_english
-            } else {
-                R.string.language_selected_spanish
-            },
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
-@Composable
-private fun UnavailableScreen(title: Int, description: Int, tag: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(tag)
-            .padding(24.dp),
-    ) {
-        UnavailableFeature(
-            title = stringResource(title),
-            description = stringResource(description),
-        )
+    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                subtitle?.let {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Icon(
+                painterResource(R.drawable.ic_chevron_tile),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }

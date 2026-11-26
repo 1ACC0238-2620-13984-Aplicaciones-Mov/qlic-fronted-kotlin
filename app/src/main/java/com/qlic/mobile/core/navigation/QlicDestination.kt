@@ -12,6 +12,7 @@ sealed class QlicDestination(
     data object Dashboard : QlicDestination("dashboard", R.string.nav_dashboard, R.drawable.ic_dashboard)
     data object Alerts : QlicDestination("alerts", R.string.nav_alerts, R.drawable.ic_alerts)
     data object Reports : QlicDestination("reports", R.string.nav_reports, R.drawable.ic_reports)
+    data object ActivityHours : QlicDestination("activity-hours", R.string.consumption_title)
     data object Business : QlicDestination("business", R.string.nav_business, R.drawable.ic_business)
     data object More : QlicDestination("more", R.string.nav_more, R.drawable.ic_more)
     data object Devices : QlicDestination("devices", R.string.nav_devices)

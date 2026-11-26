@@ -20,12 +20,19 @@ data class AuthorizedUser(
     val permission: String,
 )
 
+data class SharedAccount(
+    val accountId: String,
+    val accountName: String,
+    val permission: String,
+)
+
 interface SharingRepository {
     suspend fun invite(email: String, permission: SharePermission): ApiResult<Invitation>
     suspend fun getIssuedInvitations(): ApiResult<List<Invitation>>
     suspend fun getReceivedInvitations(): ApiResult<List<Invitation>>
     suspend fun acceptInvitation(invitationId: String): ApiResult<AuthorizedUser>
     suspend fun getAuthorizedUsers(): ApiResult<List<AuthorizedUser>>
+    suspend fun getSharedAccounts(): ApiResult<List<SharedAccount>>
     suspend fun revoke(authorizedUserId: String): ApiResult<Unit>
 }
 

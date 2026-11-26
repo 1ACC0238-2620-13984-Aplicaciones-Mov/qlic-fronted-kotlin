@@ -1,5 +1,6 @@
 package com.qlic.mobile.feature.consumption.data
 
+import com.google.gson.annotations.SerializedName
 import com.qlic.mobile.core.network.ApiResult
 import com.qlic.mobile.core.network.apiCall
 import com.qlic.mobile.feature.consumption.domain.ActivityReport
@@ -13,27 +14,27 @@ import retrofit2.http.PUT
 import retrofit2.http.Query
 
 data class ActivityScheduleDto(
-    val openingTime: String,
-    val closingTime: String,
-    val activeDays: List<String>,
+    @SerializedName("openingTime") val openingTime: String,
+    @SerializedName("closingTime") val closingTime: String,
+    @SerializedName("activeDays") val activeDays: List<String>,
 )
 
 data class WaterPointConsumptionDto(
-    val waterPointId: String,
-    val totalLiters: Double,
-    val withinActivityLiters: Double?,
-    val outsideActivityLiters: Double?,
+    @SerializedName("waterPointId") val waterPointId: String,
+    @SerializedName("totalLiters") val totalLiters: Double,
+    @SerializedName("withinActivityLiters") val withinActivityLiters: Double?,
+    @SerializedName("outsideActivityLiters") val outsideActivityLiters: Double?,
 )
 
 data class ActivityReportDto(
-    val from: String,
-    val to: String,
-    val scheduleDefined: Boolean,
-    val totalLiters: Double,
-    val withinActivityLiters: Double?,
-    val outsideActivityLiters: Double?,
-    val outsideActivityPercentage: Double?,
-    val byWaterPoint: List<WaterPointConsumptionDto>?,
+    @SerializedName("from") val from: String,
+    @SerializedName("to") val to: String,
+    @SerializedName("scheduleDefined") val scheduleDefined: Boolean,
+    @SerializedName("totalLiters") val totalLiters: Double,
+    @SerializedName("withinActivityLiters") val withinActivityLiters: Double?,
+    @SerializedName("outsideActivityLiters") val outsideActivityLiters: Double?,
+    @SerializedName("outsideActivityPercentage") val outsideActivityPercentage: Double?,
+    @SerializedName("byWaterPoint") val byWaterPoint: List<WaterPointConsumptionDto>?,
 )
 
 interface ConsumptionApi {

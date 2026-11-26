@@ -3,22 +3,30 @@ package com.qlic.mobile.feature.subscriptions.domain
 import java.math.BigDecimal
 import java.time.LocalDateTime
 
-enum class Plan(
-    val monthlyPriceSoles: BigDecimal,
-    val maxWaterPoints: Int,
-) {
-    Trial(BigDecimal("0.00"), 2),
-    HomeBasic(BigDecimal("29.90"), 3),
-    HomePro(BigDecimal("49.90"), 6),
-    PymeBusiness(BigDecimal("99.90"), 15),
-    PymeEnterprise(BigDecimal("199.90"), 50),
-    Unknown(BigDecimal.ZERO, 0),
+enum class Plan {
+    Trial,
+    HomeBasic,
+    HomePro,
+    PymeBusiness,
+    PymeEnterprise,
+    Unknown,
     ;
 
     companion object {
         val purchasable: List<Plan> = listOf(HomeBasic, HomePro, PymeBusiness, PymeEnterprise)
     }
 }
+
+data class PlanOption(
+    val plan: Plan,
+    val monthlyPrice: BigDecimal,
+    val currency: String,
+    val billingPeriodDays: Long,
+    val maxWaterPoints: Int,
+    val maxAuthorizedUsers: Int,
+    val technicalVisitsIncluded: Boolean,
+    val purchasable: Boolean,
+)
 
 enum class SubscriptionStatus {
     TrialActive,

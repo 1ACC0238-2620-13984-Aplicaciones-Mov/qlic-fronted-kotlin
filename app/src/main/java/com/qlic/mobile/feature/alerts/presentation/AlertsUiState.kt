@@ -47,6 +47,7 @@ enum class AlertFilter {
 enum class AlertsError {
     Network,
     Unauthorized,
+    Forbidden,
     Server,
 }
 

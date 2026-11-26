@@ -4,6 +4,7 @@ import com.qlic.mobile.core.network.ApiResult
 import com.qlic.mobile.feature.subscriptions.domain.PaymentRecord
 import com.qlic.mobile.feature.subscriptions.domain.PaymentStatus
 import com.qlic.mobile.feature.subscriptions.domain.Plan
+import com.qlic.mobile.feature.subscriptions.domain.PlanOption
 import com.qlic.mobile.feature.subscriptions.domain.PurchaseResult
 import com.qlic.mobile.feature.subscriptions.domain.Subscription
 import com.qlic.mobile.feature.subscriptions.domain.SubscriptionRepository
@@ -35,10 +36,30 @@ class SubscriptionViewModelTest {
     }
 
     @Test
-    fun `only paid plans are purchasable`() {
-        assertFalse(SubscriptionUiState().purchasablePlans.contains(Plan.Trial))
-        assertFalse(SubscriptionUiState().purchasablePlans.contains(Plan.Unknown))
-        assertEquals(4, SubscriptionUiState().purchasablePlans.size)
+    fun `catalog price and purchase flag come from the backend`() = runTest {
+        val repository = FakeSubscriptionRepository().apply {
+            plans = ApiResult.Success(listOf(planOption(Plan.HomeBasic).copy(purchasable = false)))
+        }
+        val viewModel = SubscriptionViewModel(repository, StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        viewModel.purchase(Plan.HomeBasic)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal("31.00"), viewModel.state.value.plans.single().monthlyPrice)
+        assertEquals(0, repository.purchaseCalls)
+    }
+
+    @Test
+    fun `catalog outage keeps existing subscription visible`() = runTest {
+        val repository = FakeSubscriptionRepository().apply {
+            plans = ApiResult.NetworkError
+            current = ApiResult.Success(subscription())
+        }
+        val viewModel = SubscriptionViewModel(repository, StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+
+        assertEquals(SubscriptionError.Network, viewModel.state.value.catalogError)
+        assertEquals(Plan.HomeBasic, viewModel.state.value.subscription?.currentPlan)
     }
 
     @Test
@@ -140,10 +161,12 @@ class SubscriptionViewModelTest {
 
     private inner class FakeSubscriptionRepository : SubscriptionRepository {
         var current: ApiResult<Subscription?> = ApiResult.Success(null)
+        var plans: ApiResult<List<PlanOption>> = ApiResult.Success(Plan.purchasable.map(::planOption))
         var purchaseGate: CompletableDeferred<ApiResult<PurchaseResult>>? = null
         var purchaseCalls = 0
 
         override suspend fun getCurrentSubscription(): ApiResult<Subscription?> = current
+        override suspend fun getPlans(): ApiResult<List<PlanOption>> = plans
         override suspend fun getPaymentHistory(): ApiResult<List<PaymentRecord>> =
             ApiResult.Success(listOf(payment()))
 
@@ -163,4 +186,6 @@ class SubscriptionViewModelTest {
                 subscription(status = SubscriptionStatus.CancelledPendingExpiration).copy(autoRenew = false),
             )
     }
+
+    private fun planOption(plan: Plan) = PlanOption(plan, BigDecimal("31.00"), "PEN", 30, 3, 2, false, true)
 }

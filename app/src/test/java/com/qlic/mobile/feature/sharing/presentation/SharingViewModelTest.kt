@@ -4,6 +4,7 @@ import com.qlic.mobile.core.network.ApiResult
 import com.qlic.mobile.feature.sharing.domain.AuthorizedUser
 import com.qlic.mobile.feature.sharing.domain.Invitation
 import com.qlic.mobile.feature.sharing.domain.SharePermission
+import com.qlic.mobile.feature.sharing.domain.SharedAccount
 import com.qlic.mobile.feature.sharing.domain.SharingRepository
 import com.qlic.mobile.feature.sharing.domain.isValidEmail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -112,6 +113,33 @@ class SharingViewModelTest {
         assertEquals(SharingNotice.Revoked, viewModel.state.value.notice)
     }
 
+    @Test
+    fun `accepting an invitation reloads the shared accounts available for sign in`() = runTest {
+        val repository = FakeSharingRepository()
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.accept("invitation-id")
+        advanceUntilIdle()
+
+        assertEquals(listOf("shared-account"), viewModel.state.value.sharedAccounts.map { it.accountId })
+        assertEquals(SharingNotice.Accepted, viewModel.state.value.notice)
+    }
+
+    @Test
+    fun `a delegated account skips owner management and still loads other shared accounts`() = runTest {
+        val repository = FakeSharingRepository()
+        val viewModel = SharingViewModel(repository, StandardTestDispatcher(testScheduler), canManage = false)
+        advanceUntilIdle()
+
+        viewModel.revoke("user-id")
+        advanceUntilIdle()
+
+        assertEquals(0, repository.ownerLoads)
+        assertNull(repository.revoked)
+        assertNull(viewModel.state.value.error)
+    }
+
     private class FakeSharingRepository(
         private val users: List<AuthorizedUser> = emptyList(),
         private val inviteResult: ApiResult<Invitation> = ApiResult.Success(
@@ -120,20 +148,33 @@ class SharingViewModelTest {
     ) : SharingRepository {
         var invited: Pair<String, SharePermission>? = null
         var revoked: String? = null
+        var ownerLoads = 0
+        private var accepted = false
 
         override suspend fun invite(email: String, permission: SharePermission): ApiResult<Invitation> {
             invited = email to permission
             return inviteResult
         }
 
-        override suspend fun getIssuedInvitations(): ApiResult<List<Invitation>> = ApiResult.Success(emptyList())
+        override suspend fun getIssuedInvitations(): ApiResult<List<Invitation>> {
+            ownerLoads++
+            return ApiResult.Success(emptyList())
+        }
 
         override suspend fun getReceivedInvitations(): ApiResult<List<Invitation>> = ApiResult.Success(emptyList())
 
-        override suspend fun acceptInvitation(invitationId: String): ApiResult<AuthorizedUser> =
-            ApiResult.Success(AuthorizedUser(invitationId, null, null, "VIEWER"))
+        override suspend fun acceptInvitation(invitationId: String): ApiResult<AuthorizedUser> {
+            accepted = true
+            return ApiResult.Success(AuthorizedUser(invitationId, null, null, "VIEWER"))
+        }
 
-        override suspend fun getAuthorizedUsers(): ApiResult<List<AuthorizedUser>> = ApiResult.Success(users)
+        override suspend fun getAuthorizedUsers(): ApiResult<List<AuthorizedUser>> {
+            ownerLoads++
+            return ApiResult.Success(users)
+        }
+
+        override suspend fun getSharedAccounts(): ApiResult<List<SharedAccount>> =
+            ApiResult.Success(if (accepted) listOf(SharedAccount("shared-account", "Tienda", "VIEWER")) else emptyList())
 
         override suspend fun revoke(authorizedUserId: String): ApiResult<Unit> {
             revoked = authorizedUserId

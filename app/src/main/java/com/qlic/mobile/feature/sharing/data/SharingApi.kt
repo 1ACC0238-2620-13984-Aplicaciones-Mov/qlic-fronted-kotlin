@@ -1,10 +1,12 @@
 package com.qlic.mobile.feature.sharing.data
 
+import com.google.gson.annotations.SerializedName
 import com.qlic.mobile.core.network.ApiResult
 import com.qlic.mobile.core.network.apiCall
 import com.qlic.mobile.feature.sharing.domain.AuthorizedUser
 import com.qlic.mobile.feature.sharing.domain.Invitation
 import com.qlic.mobile.feature.sharing.domain.SharePermission
+import com.qlic.mobile.feature.sharing.domain.SharedAccount
 import com.qlic.mobile.feature.sharing.domain.SharingRepository
 import retrofit2.Response
 import retrofit2.http.Body
@@ -13,22 +15,31 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 
-data class InviteUserDto(val email: String, val permission: String)
+data class InviteUserDto(
+    @SerializedName("email") val email: String,
+    @SerializedName("permission") val permission: String,
+)
 
 data class InvitationDto(
-    val id: String,
-    val accountName: String?,
-    val invitedEmail: String,
-    val permission: String,
-    val state: String,
-    val expiresAt: String,
+    @SerializedName("id") val id: String,
+    @SerializedName("accountName") val accountName: String?,
+    @SerializedName("invitedEmail") val invitedEmail: String,
+    @SerializedName("permission") val permission: String,
+    @SerializedName("state") val state: String,
+    @SerializedName("expiresAt") val expiresAt: String,
 )
 
 data class AuthorizedUserDto(
-    val id: String,
-    val fullName: String?,
-    val email: String?,
-    val permission: String,
+    @SerializedName("id") val id: String,
+    @SerializedName("fullName") val fullName: String?,
+    @SerializedName("email") val email: String?,
+    @SerializedName("permission") val permission: String,
+)
+
+data class SharedAccountDto(
+    @SerializedName("accountId") val accountId: String,
+    @SerializedName("accountName") val accountName: String,
+    @SerializedName("permission") val permission: String,
 )
 
 interface SharingApi {
@@ -46,6 +57,9 @@ interface SharingApi {
 
     @GET("api/v1/authorized-users")
     suspend fun getAuthorizedUsers(): Response<List<AuthorizedUserDto>>
+
+    @GET("api/v1/accounts/shared-with-me")
+    suspend fun getSharedAccounts(): Response<List<SharedAccountDto>>
 
     @DELETE("api/v1/authorized-users/{authorizedUserId}")
     suspend fun revoke(@Path("authorizedUserId") authorizedUserId: String): Response<Unit>
@@ -68,6 +82,11 @@ class SharingRepositoryImpl(private val api: SharingApi) : SharingRepository {
 
     override suspend fun getAuthorizedUsers(): ApiResult<List<AuthorizedUser>> =
         apiCall { api.getAuthorizedUsers() }.mapResult { list -> list.map { it.toDomain() } }
+
+    override suspend fun getSharedAccounts(): ApiResult<List<SharedAccount>> =
+        apiCall { api.getSharedAccounts() }.mapResult { list ->
+            list.map { SharedAccount(it.accountId, it.accountName, it.permission) }
+        }
 
     override suspend fun revoke(authorizedUserId: String): ApiResult<Unit> =
         apiCall { api.revoke(authorizedUserId) }.let { result ->

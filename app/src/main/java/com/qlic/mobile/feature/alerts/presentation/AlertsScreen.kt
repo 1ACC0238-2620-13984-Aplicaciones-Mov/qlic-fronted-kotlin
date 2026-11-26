@@ -1,8 +1,9 @@
 package com.qlic.mobile.feature.alerts.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,10 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.qlic.mobile.R
 import com.qlic.mobile.core.designsystem.QlicButton
 import com.qlic.mobile.core.designsystem.QlicError
-import com.qlic.mobile.core.designsystem.QlicWarning
 import com.qlic.mobile.feature.alerts.domain.AlertState
 import com.qlic.mobile.feature.alerts.domain.LeakAlert
 import com.qlic.mobile.feature.alerts.domain.Urgency
@@ -39,23 +42,29 @@ fun AlertsScreen(
     onAlertClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    canWrite: Boolean = true,
+    pointNames: Map<String, String> = emptyMap(),
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text(stringResource(R.string.alerts_eyebrow), color = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.alerts_eyebrow),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.headlineMedium)
             }
-            TextButton(
+            if (canWrite) TextButton(
                 onClick = onSettingsClick,
                 modifier = Modifier.testTag("alerts-settings"),
             ) {
@@ -69,6 +78,12 @@ fun AlertsScreen(
                     selected = state.selectedFilter == filter,
                     onClick = { onFilterSelected(filter) },
                     label = { Text(stringResource(filter.labelResource())) },
+                    shape = CircleShape,
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
                 )
             }
         }
@@ -83,10 +98,11 @@ fun AlertsScreen(
             state.filteredAlerts.isEmpty() -> AlertsEmptyContent(hasAlerts = state.alerts.isNotEmpty())
             else -> LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 items(state.filteredAlerts, key = LeakAlert::id) { alert ->
-                    AlertCard(alert, onAlertClick)
+                    AlertCard(alert, pointNames[alert.waterPointId] ?: alert.waterPointId, onAlertClick)
                 }
             }
         }
@@ -95,29 +111,30 @@ fun AlertsScreen(
 
 @Composable
 private fun AlertsEmptyContent(hasAlerts: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(
-                if (hasAlerts) R.string.alerts_empty_filter_title else R.string.alerts_empty_title,
-            ),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            stringResource(
-                if (hasAlerts) R.string.alerts_empty_filter_body else R.string.alerts_empty_body,
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(
+                    if (hasAlerts) R.string.alerts_empty_filter_title else R.string.alerts_empty_title,
+                ),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                stringResource(
+                    if (hasAlerts) R.string.alerts_empty_filter_body else R.string.alerts_empty_body,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
 private fun AlertsErrorContent(error: AlertsError, onRetry: () -> Unit) {
-    val message = when (error) {
-        AlertsError.Network -> R.string.alerts_error_network
-        AlertsError.Unauthorized -> R.string.alerts_error_session
-        AlertsError.Server -> R.string.alerts_error_server
-    }
+    val message = error.messageResource()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(message), color = MaterialTheme.colorScheme.error)
         QlicButton(stringResource(R.string.alerts_retry), onRetry)
@@ -125,40 +142,39 @@ private fun AlertsErrorContent(error: AlertsError, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun AlertCard(alert: LeakAlert, onAlertClick: (String) -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onAlertClick(alert.id) },
+private fun AlertCard(alert: LeakAlert, pointName: String, onAlertClick: (String) -> Unit) {
+    OutlinedCard(
+        onClick = { onAlertClick(alert.id) },
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    stringResource(R.string.alerts_possible_leak),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    stringResource(alert.urgency.labelResource()),
-                    color = alert.urgency.labelColor(),
-                    style = MaterialTheme.typography.labelMedium,
+                AlertUrgencyBadge(
+                    urgency = alert.urgency,
                     modifier = Modifier.testTag("alert-urgency-${alert.id}"),
                 )
+                Text(
+                    stringResource(alert.state.labelResource()),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(alert.waterPointId, style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(alert.state.labelResource()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.alerts_possible_leak), style = MaterialTheme.typography.titleMedium)
+            Text(pointName, style = MaterialTheme.typography.bodyMedium)
             Text(
                 stringResource(
                     R.string.alerts_estimated_volume,
                     alert.estimatedVolumeLiters.stripTrailingZeros().toPlainString(),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -180,10 +196,21 @@ internal fun Urgency.labelResource(): Int = when (this) {
     Urgency.Unknown -> R.string.alerts_urgency_unknown
 }
 
-private fun Urgency.labelColor(): Color = when (this) {
-    Urgency.Critical -> QlicError
-    Urgency.Moderate -> QlicWarning
-    Urgency.Informational, Urgency.Unknown -> Color.Unspecified
+@Composable
+internal fun AlertUrgencyBadge(urgency: Urgency, modifier: Modifier = Modifier) {
+    val (background, foreground) = when (urgency) {
+        Urgency.Critical -> QlicError to Color.White
+        Urgency.Moderate -> Color(0xFFFFF1CD) to Color(0xFF8A5100)
+        Urgency.Informational -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        Urgency.Unknown -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(modifier = modifier, color = background, contentColor = foreground, shape = CircleShape) {
+        Text(
+            stringResource(urgency.labelResource()),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
 }
 
 internal fun AlertState.labelResource(): Int = when (this) {

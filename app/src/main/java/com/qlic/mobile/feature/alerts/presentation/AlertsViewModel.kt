@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 class AlertsViewModel(
     private val repository: AlertRepository,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val canWrite: Boolean = true,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AlertsUiState(isLoading = true))
     val state: StateFlow<AlertsUiState> = _state.asStateFlow()
@@ -58,6 +59,7 @@ class AlertsViewModel(
     }
 
     fun acknowledgeAlert(alertId: String, actionTaken: String) {
+        if (!canWrite) return
         if (_state.value.isSubmitting) return
         if (actionTaken.isBlank()) {
             _state.update { it.copy(formError = AlertFormError.ActionRequired, operationSucceeded = false) }
@@ -221,6 +223,7 @@ class AlertsViewModel(
         request: suspend () -> ApiResult<T>,
         onSuccess: (AlertsUiState, T) -> AlertsUiState,
     ) {
+        if (!canWrite) return
         _state.update {
             it.copy(isSubmitting = true, formError = null, operationSucceeded = false, error = null)
         }
@@ -244,6 +247,7 @@ class AlertsViewModel(
     private fun ApiResult<*>.toAlertsError(): AlertsError = when (this) {
         ApiResult.NetworkError -> AlertsError.Network
         ApiResult.Unauthorized -> AlertsError.Unauthorized
+        is ApiResult.Failure -> if (statusCode == 403) AlertsError.Forbidden else AlertsError.Server
         else -> AlertsError.Server
     }
 

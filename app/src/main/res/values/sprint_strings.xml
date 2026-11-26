@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sprint_error_forbidden">Your access to this account does not allow this action.</string>
+    <string name="sprint_read_only">You have read-only access.</string>
+    <string name="sprint_activity_report_error">The report could not be refreshed.</string>
+    <string name="sprint_plan_price">%1$s / %2$d days</string>
+    <string name="sprint_plan_authorized_users">Authorized users: %1$d</string>
+    <string name="sprint_plan_visits">Technical visits included</string>
+    <string name="sprint_support_device">Device</string>
+    <string name="sprint_support_water_point">Water point</string>
+    <string name="sprint_support_alert">Active alert</string>
+    <string name="sprint_support_targets_empty">There are no items of this type to link.</string>
+    <string name="sprint_support_target_required">Select a device, water point, or active alert.</string>
+    <string name="sprint_support_detail">Incident details</string>
+    <string name="sprint_support_progress">Status history</string>
+    <string name="sprint_support_progress_empty">There are no status changes yet.</string>
+    <string name="sprint_support_visit">Request a technical visit</string>
+    <string name="sprint_support_visit_date">Preferred date (YYYY-MM-DD)</string>
+    <string name="sprint_support_visit_from">Start time (HH:mm)</string>
+    <string name="sprint_support_visit_to">End time (HH:mm)</string>
+    <string name="sprint_support_visit_notes">Notes (optional)</string>
+    <string name="sprint_support_visit_invalid">Choose today or a future date, enter an end time after the start, and keep notes within 300 characters.</string>
+    <string name="sprint_support_visit_forbidden">This account or plan does not allow a technical visit for this incident.</string>
+    <string name="sprint_support_conflict">The incident has changed. Refresh its status before trying another action.</string>
+    <string name="sprint_close">Close</string>
+    <string name="sprint_retry">Retry</string>
+    <string name="sprint_legacy_session">Sign in again to confirm your access permissions.</string>
+    <string name="sprint_sign_in_again">Sign in again</string>
+</resources>

@@ -5,12 +5,13 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface DeviceApi {
     @GET("api/v1/devices")
-    suspend fun getDevices(@Query("accountId") accountId: String): Response<List<DeviceDto>>
+    suspend fun getDevices(@Query("locationId") locationId: String?): Response<List<DeviceDto>>
 
     @POST("api/v1/devices")
     suspend fun registerDevice(@Body request: RegisterDeviceDto): Response<DeviceDto>
@@ -19,5 +20,11 @@ interface DeviceApi {
     suspend fun assignWaterPoint(
         @Path("id") deviceId: String,
         @Body request: AssignWaterPointDto,
+    ): Response<DeviceDto>
+
+    @PUT("api/v1/devices/{id}")
+    suspend fun updateDevice(
+        @Path("id") deviceId: String,
+        @Body request: UpdateDeviceDto,
     ): Response<DeviceDto>
 }

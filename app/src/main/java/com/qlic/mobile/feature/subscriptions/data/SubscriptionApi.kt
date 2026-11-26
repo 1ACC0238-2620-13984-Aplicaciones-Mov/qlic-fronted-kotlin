@@ -8,6 +8,11 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+interface PlanCatalogApi {
+    @GET("api/v1/plans")
+    suspend fun getPlans(): Response<List<PlanOptionDto>>
+}
+
 interface SubscriptionApi {
     @GET("api/v1/subscriptions/current")
     suspend fun getCurrent(@Query("accountId") accountId: String): Response<SubscriptionDto>

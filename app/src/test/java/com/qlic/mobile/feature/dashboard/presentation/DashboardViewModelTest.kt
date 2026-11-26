@@ -17,6 +17,7 @@ import com.qlic.mobile.feature.devices.domain.DeviceStatus
 import com.qlic.mobile.feature.devices.domain.RegisterDeviceInput
 import com.qlic.mobile.feature.subscriptions.domain.PaymentRecord
 import com.qlic.mobile.feature.subscriptions.domain.Plan
+import com.qlic.mobile.feature.subscriptions.domain.PlanOption
 import com.qlic.mobile.feature.subscriptions.domain.PurchaseResult
 import com.qlic.mobile.feature.subscriptions.domain.Subscription
 import com.qlic.mobile.feature.subscriptions.domain.SubscriptionRepository
@@ -157,9 +158,10 @@ class DashboardViewModelTest {
     private class FakeDeviceRepository(
         private val result: ApiResult<List<Device>>,
     ) : DeviceRepository {
-        override suspend fun getDevices() = result
+        override suspend fun getDevices(locationId: String?) = result
         override suspend fun registerDevice(input: RegisterDeviceInput) = ApiResult.Failure()
         override suspend fun assignWaterPoint(deviceId: String, waterPointId: String) = ApiResult.Failure()
+        override suspend fun renameDevice(deviceId: String, name: String?, waterPointId: String?) = ApiResult.Failure()
     }
 
     private class FakeAlertRepository(
@@ -180,6 +182,7 @@ class DashboardViewModelTest {
     private class FakeSubscriptionRepository(
         private val result: ApiResult<Subscription?>,
     ) : SubscriptionRepository {
+        override suspend fun getPlans(): ApiResult<List<PlanOption>> = ApiResult.Success(emptyList())
         override suspend fun getCurrentSubscription() = result
         override suspend fun getPaymentHistory(): ApiResult<List<PaymentRecord>> = ApiResult.Failure()
         override suspend fun startTrial(): ApiResult<Subscription> = ApiResult.Failure()

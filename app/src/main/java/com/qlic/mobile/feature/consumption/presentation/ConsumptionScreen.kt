@@ -39,6 +39,8 @@ fun ConsumptionScreen(
     onDayToggled: (String) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    canWrite: Boolean = true,
+    onRetryReport: () -> Unit = onRetry,
 ) {
     Column(
         modifier = modifier
@@ -65,6 +67,7 @@ fun ConsumptionScreen(
                     when (error) {
                         ConsumptionError.Network -> R.string.consumption_error_network
                         ConsumptionError.Unauthorized -> R.string.consumption_error_session
+                        ConsumptionError.Forbidden -> R.string.sprint_error_forbidden
                         ConsumptionError.Server -> R.string.consumption_error_server
                     },
                 ),
@@ -73,7 +76,14 @@ fun ConsumptionScreen(
             )
         }
 
-        ScheduleCard(state, onOpeningChanged, onClosingChanged, onDayToggled, onSave)
+        ScheduleCard(state, onOpeningChanged, onClosingChanged, onDayToggled, onSave, canWrite)
+        state.reportError?.takeIf { it != state.error }?.let {
+            FeatureError(
+                message = stringResource(R.string.sprint_activity_report_error),
+                onRetry = onRetryReport,
+                tag = "consumption-report-error",
+            )
+        }
         ReportCard(state.report)
     }
 }
@@ -86,10 +96,24 @@ private fun ScheduleCard(
     onClosingChanged: (String) -> Unit,
     onDayToggled: (String) -> Unit,
     onSave: () -> Unit,
+    canWrite: Boolean,
 ) {
     Card(modifier = Modifier.fillMaxWidth().testTag("consumption-schedule")) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.consumption_schedule_heading), style = MaterialTheme.typography.titleMedium)
+            if (!canWrite) {
+                Text(stringResource(R.string.sprint_read_only))
+                if (state.activeDays.isNotEmpty()) {
+                    val locale = LocalConfiguration.current.locales[0]
+                    Text("${state.openingTime} – ${state.closingTime}")
+                    Text(WEEK_DAYS.filter { it in state.activeDays }.joinToString {
+                        DayOfWeek.valueOf(it).getDisplayName(TextStyle.FULL, locale)
+                    })
+                } else {
+                    Text(stringResource(R.string.consumption_no_schedule))
+                }
+                return@Column
+            }
             Text(stringResource(R.string.consumption_schedule_hint), style = MaterialTheme.typography.bodyMedium)
             QlicTextField(
                 value = state.openingTime,
@@ -133,6 +157,7 @@ private fun ScheduleCard(
             QlicButton(
                 text = stringResource(if (state.isSaving) R.string.common_saving else R.string.consumption_save),
                 onClick = onSave,
+                enabled = !state.isSaving,
                 modifier = Modifier.testTag("consumption-save"),
             )
         }

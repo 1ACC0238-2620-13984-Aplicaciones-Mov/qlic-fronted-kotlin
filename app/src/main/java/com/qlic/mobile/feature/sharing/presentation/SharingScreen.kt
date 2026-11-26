@@ -14,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.qlic.mobile.R
 import com.qlic.mobile.core.designsystem.FeatureError
 import com.qlic.mobile.core.designsystem.QlicButton
 import com.qlic.mobile.core.designsystem.QlicTextField
+import com.qlic.mobile.feature.auth.domain.AccountPermission
 import com.qlic.mobile.feature.sharing.domain.AuthorizedUser
 import com.qlic.mobile.feature.sharing.domain.Invitation
 import com.qlic.mobile.feature.sharing.domain.SharePermission
@@ -38,6 +40,10 @@ fun SharingScreen(
     onAccept: (String) -> Unit,
     onRevoke: (String) -> Unit,
     modifier: Modifier = Modifier,
+    canManage: Boolean = true,
+    activeAccountId: String = "",
+    isSharedSession: Boolean = false,
+    onSwitchAccount: (String?, String?) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = modifier
@@ -49,6 +55,14 @@ fun SharingScreen(
         Text(stringResource(R.string.sharing_eyebrow), color = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.sharing_title), style = MaterialTheme.typography.headlineMedium)
 
+        if (isSharedSession) {
+            TextButton(
+                onClick = { onSwitchAccount(null, null) },
+                modifier = Modifier.testTag("sharing-own-account"),
+            ) {
+                Text(stringResource(R.string.sharing_own_account_action))
+            }
+        }
         if (state.isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier
@@ -66,6 +80,7 @@ fun SharingScreen(
                         SharingError.Unauthorized -> R.string.sharing_error_session
                         SharingError.Forbidden -> R.string.sharing_error_forbidden
                         SharingError.Conflict -> R.string.sharing_error_conflict
+                        SharingError.InvitationUnavailable -> R.string.sharing_invitation_unavailable
                         SharingError.Server -> R.string.sharing_error_server
                     },
                 ),
@@ -86,22 +101,54 @@ fun SharingScreen(
             )
         }
 
-        InviteCard(state, onEmailChanged, onPermissionChanged, onInvite)
+        Text(stringResource(R.string.sharing_shared_heading), style = MaterialTheme.typography.titleMedium)
+        if (state.sharedAccounts.isEmpty()) {
+            Text(stringResource(R.string.sharing_shared_empty))
+        }
+        state.sharedAccounts.forEach { account ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(account.accountName, style = MaterialTheme.typography.titleSmall)
+                    Text(permissionLabel(account.permission), style = MaterialTheme.typography.bodySmall)
+                    if (account.accountId == activeAccountId) {
+                        Text(stringResource(R.string.sharing_active_account), color = MaterialTheme.colorScheme.primary)
+                    } else {
+                        QlicButton(
+                            text = stringResource(R.string.sharing_switch_account),
+                            onClick = { onSwitchAccount(account.accountId, account.accountName) },
+                            modifier = Modifier.testTag("sharing-switch-${account.accountId}"),
+                        )
+                    }
+                }
+            }
+        }
+        if (state.error == null) {
+            TextButton(onClick = onRetry, enabled = !state.isSubmitting) {
+                Text(stringResource(R.string.sharing_refresh))
+            }
+        }
+
+        if (canManage) InviteCard(state, onEmailChanged, onPermissionChanged, onInvite)
 
         if (state.received.isNotEmpty()) {
             Text(stringResource(R.string.sharing_received_heading), style = MaterialTheme.typography.titleMedium)
             state.received.forEach { ReceivedCard(it, state.isSubmitting, onAccept) }
         }
 
-        Text(stringResource(R.string.sharing_users_heading), style = MaterialTheme.typography.titleMedium)
-        if (state.authorizedUsers.isEmpty()) {
-            Text(stringResource(R.string.sharing_users_empty), modifier = Modifier.testTag("sharing-users-empty"))
-        }
-        state.authorizedUsers.forEach { UserCard(it, state.isSubmitting, onRevoke) }
+        if (canManage) {
+            Text(stringResource(R.string.sharing_users_heading), style = MaterialTheme.typography.titleMedium)
+            if (state.authorizedUsers.isEmpty()) {
+                Text(stringResource(R.string.sharing_users_empty), modifier = Modifier.testTag("sharing-users-empty"))
+            }
+            state.authorizedUsers.forEach { UserCard(it, state.isSubmitting, onRevoke) }
 
-        if (state.issued.isNotEmpty()) {
-            Text(stringResource(R.string.sharing_issued_heading), style = MaterialTheme.typography.titleMedium)
-            state.issued.forEach { IssuedCard(it) }
+            if (state.issued.isNotEmpty()) {
+                Text(stringResource(R.string.sharing_issued_heading), style = MaterialTheme.typography.titleMedium)
+                state.issued.forEach { IssuedCard(it) }
+            }
         }
     }
 }
@@ -142,6 +189,7 @@ private fun InviteCard(
             QlicButton(
                 text = stringResource(if (state.isSubmitting) R.string.common_saving else R.string.sharing_invite_action),
                 onClick = onInvite,
+                enabled = !state.isSubmitting,
                 modifier = Modifier.testTag("sharing-invite-action"),
             )
         }
@@ -153,11 +201,16 @@ private fun ReceivedCard(invitation: Invitation, busy: Boolean, onAccept: (Strin
     Card(modifier = Modifier.fillMaxWidth().testTag("received-${invitation.id}")) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(invitation.accountName ?: invitation.invitedEmail, style = MaterialTheme.typography.titleSmall)
-            Text(invitation.permission, style = MaterialTheme.typography.bodySmall)
-            QlicButton(
-                text = stringResource(R.string.sharing_accept),
-                onClick = { if (!busy) onAccept(invitation.id) },
-            )
+            Text(permissionLabel(invitation.permission), style = MaterialTheme.typography.bodySmall)
+            if (invitation.state == "PENDING") {
+                QlicButton(
+                    text = stringResource(R.string.sharing_accept),
+                    onClick = { onAccept(invitation.id) },
+                    enabled = !busy,
+                )
+            } else {
+                Text(invitationStateLabel(invitation.state), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -168,10 +221,11 @@ private fun UserCard(user: AuthorizedUser, busy: Boolean, onRevoke: (String) -> 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(user.fullName ?: user.email.orEmpty(), style = MaterialTheme.typography.titleSmall)
             user.email?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text(user.permission, style = MaterialTheme.typography.bodySmall)
+            Text(permissionLabel(user.permission), style = MaterialTheme.typography.bodySmall)
             QlicButton(
                 text = stringResource(R.string.sharing_revoke),
-                onClick = { if (!busy) onRevoke(user.id) },
+                onClick = { onRevoke(user.id) },
+                enabled = !busy,
             )
         }
     }
@@ -182,7 +236,30 @@ private fun IssuedCard(invitation: Invitation) {
     Card(modifier = Modifier.fillMaxWidth().testTag("issued-${invitation.id}")) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(invitation.invitedEmail, style = MaterialTheme.typography.titleSmall)
-            Text("${invitation.permission} · ${invitation.state}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "${permissionLabel(invitation.permission)} · ${invitationStateLabel(invitation.state)}",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
+
+@Composable
+private fun permissionLabel(value: String): String = stringResource(
+    when (AccountPermission.fromApi(value)) {
+        AccountPermission.Owner -> R.string.account_permission_owner
+        AccountPermission.Operator -> R.string.sharing_permission_operator
+        AccountPermission.Viewer -> R.string.sharing_permission_viewer
+        AccountPermission.Unknown -> R.string.account_value_unavailable
+    },
+)
+
+@Composable
+private fun invitationStateLabel(value: String): String = stringResource(
+    when (value) {
+        "PENDING" -> R.string.sharing_invitation_pending
+        "ACCEPTED" -> R.string.sharing_invitation_accepted
+        "EXPIRED" -> R.string.sharing_invitation_expired
+        else -> R.string.account_value_unavailable
+    },
+)

@@ -16,13 +16,13 @@ import retrofit2.Response
 
 class DeviceRepositoryImplTest {
     @Test
-    fun `list uses session account and maps devices`() = runBlocking {
+    fun `list filters by location and maps devices`() = runBlocking {
         val api = FakeDeviceApi(devices = listOf(deviceDto()))
         val repository = DeviceRepositoryImpl(api, authenticatedSnapshot())
 
-        val result = repository.getDevices()
+        val result = repository.getDevices("location-id")
 
-        assertEquals("account-id", api.requestedAccountId)
+        assertEquals("location-id", api.requestedLocationId)
         assertTrue(result is ApiResult.Success)
         val device = (result as ApiResult.Success).value.single()
         assertEquals("device-id", device.id)
@@ -38,7 +38,7 @@ class DeviceRepositoryImplTest {
     }
 
     @Test
-    fun `register injects session account instead of accepting account input`() = runBlocking {
+    fun `register sends device details and leaves the account to the token`() = runBlocking {
         val api = FakeDeviceApi()
         val repository = DeviceRepositoryImpl(api, authenticatedSnapshot())
 
@@ -47,8 +47,20 @@ class DeviceRepositoryImplTest {
         )
 
         assertTrue(result is ApiResult.Success)
-        assertEquals("account-id", api.registerRequest?.accountId)
+        assertEquals("QL-123", api.registerRequest?.serialNumber)
         assertEquals("qlic://sensor/123", api.registerRequest?.qrCodePayload)
+    }
+
+    @Test
+    fun `rename preserves the assigned water point in the replacement`() = runBlocking {
+        val api = FakeDeviceApi()
+        val repository = DeviceRepositoryImpl(api, authenticatedSnapshot())
+
+        val result = repository.renameDevice("device-id", "Kitchen", "water-point-id")
+
+        assertEquals("Kitchen", api.updateRequest?.name)
+        assertEquals("water-point-id", api.updateRequest?.waterPointId)
+        assertEquals("Kitchen", (result as ApiResult.Success).value.name)
     }
 
     @Test
@@ -113,15 +125,16 @@ class DeviceRepositoryImplTest {
         private val devices: List<DeviceDto> = emptyList(),
         private val listResponseCode: Int = 200,
     ) : DeviceApi {
-        var requestedAccountId: String? = null
+        var requestedLocationId: String? = null
         var registerRequest: RegisterDeviceDto? = null
+        var updateRequest: UpdateDeviceDto? = null
         var assignedDeviceId: String? = null
         var assignRequest: AssignWaterPointDto? = null
         var listCalled = false
 
-        override suspend fun getDevices(accountId: String): Response<List<DeviceDto>> {
+        override suspend fun getDevices(locationId: String?): Response<List<DeviceDto>> {
             listCalled = true
-            requestedAccountId = accountId
+            requestedLocationId = locationId
             return if (listResponseCode == 200) {
                 Response.success(devices)
             } else {
@@ -135,6 +148,11 @@ class DeviceRepositoryImplTest {
         override suspend fun registerDevice(request: RegisterDeviceDto): Response<DeviceDto> {
             registerRequest = request
             return Response.success(201, deviceDto())
+        }
+
+        override suspend fun updateDevice(deviceId: String, request: UpdateDeviceDto): Response<DeviceDto> {
+            updateRequest = request
+            return Response.success(deviceDto().copy(name = request.name, waterPointId = request.waterPointId))
         }
 
         override suspend fun assignWaterPoint(

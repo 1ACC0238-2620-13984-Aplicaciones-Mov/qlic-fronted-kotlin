@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.qlic.mobile.core.network.ApiResult
 import com.qlic.mobile.feature.subscriptions.domain.PaymentRecord
 import com.qlic.mobile.feature.subscriptions.domain.Plan
+import com.qlic.mobile.feature.subscriptions.domain.PlanOption
 import com.qlic.mobile.feature.subscriptions.domain.PurchaseResult
 import com.qlic.mobile.feature.subscriptions.domain.Subscription
 import com.qlic.mobile.feature.subscriptions.domain.SubscriptionRepository
@@ -23,17 +24,18 @@ data class SubscriptionUiState(
     val error: SubscriptionError? = null,
     val isSubmitting: Boolean = false,
     val operation: SubscriptionOperation? = null,
-) {
-    val purchasablePlans: List<Plan> = Plan.purchasable
-}
+    val plans: List<PlanOption> = emptyList(),
+    val catalogError: SubscriptionError? = null,
+)
 
-enum class SubscriptionError { Network, Unauthorized, Server }
+enum class SubscriptionError { Network, Unauthorized, Forbidden, Server }
 
 enum class SubscriptionOperation { TrialStarted, Purchased, PlanChanged, Cancelled }
 
 class SubscriptionViewModel(
     private val repository: SubscriptionRepository,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val canWrite: Boolean = true,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SubscriptionUiState(isLoading = true))
     val state: StateFlow<SubscriptionUiState> = _state.asStateFlow()
@@ -45,7 +47,7 @@ class SubscriptionViewModel(
     fun retry() = load()
 
     fun startTrial() {
-        if (_state.value.isSubmitting) return
+        if (!canWrite || _state.value.isLoading || _state.value.isSubmitting) return
         submit(
             request = repository::startTrial,
             operation = SubscriptionOperation.TrialStarted,
@@ -54,7 +56,7 @@ class SubscriptionViewModel(
     }
 
     fun purchase(plan: Plan) {
-        if (_state.value.isSubmitting || plan !in Plan.purchasable) return
+        if (!mayPurchase(plan)) return
         submit(
             request = { repository.purchase(plan) },
             operation = SubscriptionOperation.Purchased,
@@ -64,7 +66,7 @@ class SubscriptionViewModel(
 
     fun changePlan(plan: Plan) {
         val subscriptionId = _state.value.subscription?.id ?: return
-        if (_state.value.isSubmitting || plan !in Plan.purchasable) return
+        if (!mayPurchase(plan)) return
         submit(
             request = { repository.changePlan(subscriptionId, plan) },
             operation = SubscriptionOperation.PlanChanged,
@@ -74,7 +76,7 @@ class SubscriptionViewModel(
 
     fun cancel() {
         val subscriptionId = _state.value.subscription?.id ?: return
-        if (_state.value.isSubmitting) return
+        if (!canWrite || _state.value.isLoading || _state.value.isSubmitting) return
         submit(
             request = { repository.cancel(subscriptionId) },
             operation = SubscriptionOperation.Cancelled,
@@ -87,10 +89,12 @@ class SubscriptionViewModel(
     }
 
     private fun load() {
+        if (_state.value.isSubmitting) return
         _state.update { it.copy(isLoading = true, error = null, operation = null) }
         viewModelScope.launch(dispatcher) {
             val current = repository.getCurrentSubscription()
             val payments = repository.getPaymentHistory()
+            val catalog = repository.getPlans()
             val error = sequenceOf(current, payments)
                 .firstOrNull { it !is ApiResult.Success }
                 ?.toSubscriptionError()
@@ -101,9 +105,17 @@ class SubscriptionViewModel(
                     subscription = (current as? ApiResult.Success)?.value,
                     payments = (payments as? ApiResult.Success)?.value ?: emptyList(),
                     error = error,
+                    plans = (catalog as? ApiResult.Success)?.value ?: emptyList(),
+                    catalogError = if (catalog is ApiResult.Success) null else catalog.toSubscriptionError(),
                 )
             }
         }
+    }
+
+    private fun mayPurchase(plan: Plan): Boolean {
+        val state = _state.value
+        return canWrite && !state.isLoading && !state.isSubmitting &&
+            state.catalogError == null && state.plans.any { it.plan == plan && it.purchasable }
     }
 
     private fun <T> submit(
@@ -135,6 +147,7 @@ class SubscriptionViewModel(
     private fun ApiResult<*>.toSubscriptionError(): SubscriptionError = when (this) {
         ApiResult.NetworkError -> SubscriptionError.Network
         ApiResult.Unauthorized -> SubscriptionError.Unauthorized
+        is ApiResult.Failure -> if (statusCode == 403) SubscriptionError.Forbidden else SubscriptionError.Server
         else -> SubscriptionError.Server
     }
 }

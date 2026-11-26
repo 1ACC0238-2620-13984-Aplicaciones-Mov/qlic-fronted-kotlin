@@ -1,8 +1,11 @@
 package com.qlic.mobile.feature.auth.domain
 
+import java.util.UUID
+
 data class SignInRequest(
     val email: String,
     val password: String,
+    val accountId: String? = null,
 )
 
 data class SignUpRequest(
@@ -19,6 +22,28 @@ data class AuthSession(
     val fullName: String = "",
     val tokenType: String = "Bearer",
     val expiresAt: String? = null,
+    val permission: AccountPermission = AccountPermission.Unknown,
+    val sessionId: String = UUID.randomUUID().toString(),
+)
+
+enum class AccountPermission(val apiValue: String) {
+    Owner("OWNER"),
+    Operator("OPERATOR"),
+    Viewer("VIEWER"),
+    Unknown("");
+
+    val canWrite: Boolean get() = this == Owner || this == Operator
+
+    companion object {
+        fun fromApi(value: String?): AccountPermission = entries.firstOrNull { it.apiValue == value } ?: Unknown
+    }
+}
+
+data class TermsOfService(
+    val version: String,
+    val title: String,
+    val content: String,
+    val updatedOn: String,
 )
 
 enum class AuthError {
@@ -27,6 +52,7 @@ enum class AuthError {
     InvalidPassword,
     TermsRequired,
     Unauthorized,
+    Forbidden,
     Network,
     Server,
     Unknown,

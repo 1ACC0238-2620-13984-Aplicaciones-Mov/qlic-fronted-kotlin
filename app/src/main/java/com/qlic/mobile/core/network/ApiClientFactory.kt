@@ -1,23 +1,33 @@
 package com.qlic.mobile.core.network
 
 import com.qlic.mobile.BuildConfig
-import com.qlic.mobile.feature.auth.data.AuthApi
+import com.qlic.mobile.feature.auth.domain.AuthSession
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiClientFactory {
-    fun createAuthApi(): AuthApi = createRetrofit(createHttpClient())
-        .create(AuthApi::class.java)
+    fun createPublicRetrofit(sessionSnapshot: SessionSnapshot): Retrofit = createRetrofit(
+        createHttpClient().newBuilder()
+            .addInterceptor { chain ->
+                chain.proceed(
+                    chain.request().newBuilder()
+                        .header("Accept-Language", sessionSnapshot.currentLanguageTag())
+                        .build(),
+                )
+            }
+            .build(),
+    )
 
     fun createAuthenticatedRetrofit(
         sessionSnapshot: SessionSnapshot,
-        onUnauthorized: () -> Unit,
+        expectedSessionId: String? = null,
+        onUnauthorized: (AuthSession) -> Unit,
     ): Retrofit = createRetrofit(
         createHttpClient()
             .newBuilder()
-            .addInterceptor(AuthInterceptor(sessionSnapshot, onUnauthorized))
+            .addInterceptor(AuthInterceptor(sessionSnapshot, expectedSessionId, onUnauthorized))
             .build(),
     )
 

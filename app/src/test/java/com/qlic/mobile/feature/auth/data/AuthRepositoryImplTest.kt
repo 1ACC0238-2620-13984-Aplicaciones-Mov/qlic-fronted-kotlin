@@ -1,5 +1,6 @@
 package com.qlic.mobile.feature.auth.data
 
+import com.qlic.mobile.feature.auth.domain.AccountPermission
 import com.qlic.mobile.feature.auth.domain.AuthResult
 import com.qlic.mobile.feature.auth.domain.AuthSession
 import com.qlic.mobile.feature.auth.domain.SignInRequest
@@ -47,6 +48,19 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `shared sign in sends selected account and persists backend permission`() = runBlocking {
+        val api = FakeAuthApi()
+        val store = FakeSessionStore()
+        val repository = AuthRepositoryImpl(api, store)
+
+        repository.signIn(SignInRequest("ana@qlic.com", "valid-pass", accountId = "shared-account"))
+
+        assertEquals("shared-account", api.lastSignIn?.accountId)
+        assertEquals("shared-account", store.savedSession?.accountId)
+        assertEquals(AccountPermission.Viewer, store.savedSession?.permission)
+    }
+
+    @Test
     fun `sign in preserves coroutine cancellation`() {
         assertThrows(CancellationException::class.java) {
             runBlocking {
@@ -67,18 +81,25 @@ class AuthRepositoryImplTest {
     private class FakeAuthApi : AuthApi {
         var signUpCalled = false
         var signInCalled = false
+        var lastSignIn: SignInDto? = null
+
+        override suspend fun getTerms(): Response<TermsOfServiceDto> = Response.success(
+            TermsOfServiceDto("1.0", "en", "Terms", "Service terms", "2026-11-10"),
+        )
 
         override suspend fun signIn(request: SignInDto): Response<AuthenticationDto> {
             signInCalled = true
+            lastSignIn = request
             return Response.success(
                 AuthenticationDto(
                     subscriberId = "subscriber-uuid",
-                    accountId = "account-uuid",
+                    accountId = request.accountId ?: "account-uuid",
                     email = request.email,
                     fullName = "Ana Ruiz",
                     token = "jwt-token",
                     tokenType = "Bearer",
                     expiresAt = "2026-12-01T00:00:00Z",
+                    permission = if (request.accountId == null) "OWNER" else "VIEWER",
                 ),
             )
         }
@@ -111,6 +132,10 @@ class AuthRepositoryImplTest {
 
         override suspend fun clear() {
             state.value = null
+        }
+
+        override suspend fun clearIfCurrent(sessionId: String) {
+            if (state.value?.sessionId == sessionId) state.value = null
         }
     }
 }

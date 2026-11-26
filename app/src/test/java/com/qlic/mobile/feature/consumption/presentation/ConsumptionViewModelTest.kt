@@ -117,6 +117,43 @@ class ConsumptionViewModelTest {
     }
 
     @Test
+    fun `equal opening and closing times are rejected and overnight schedules are accepted`() = runTest {
+        val repository = FakeConsumptionRepository(report = ApiResult.Success(report))
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        viewModel.toggleDay("MONDAY")
+        viewModel.onClosingChanged("08:00")
+        viewModel.saveSchedule()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.invalidInput)
+        assertNull(repository.savedSchedule)
+
+        viewModel.onOpeningChanged("22:00")
+        viewModel.onClosingChanged("06:00")
+        viewModel.saveSchedule()
+        advanceUntilIdle()
+
+        assertEquals(ActivitySchedule("22:00", "06:00", setOf("MONDAY")), repository.savedSchedule)
+    }
+
+    @Test
+    fun `failed report refresh marks the retained report for retry after saving`() = runTest {
+        val repository = FakeConsumptionRepository(report = ApiResult.Success(report))
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        viewModel.toggleDay("MONDAY")
+        repository.report = ApiResult.NetworkError
+
+        viewModel.saveSchedule()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.scheduleSaved)
+        assertEquals(report, viewModel.state.value.report)
+        assertEquals(ConsumptionError.Network, viewModel.state.value.reportError)
+    }
+
+    @Test
     fun `network failure while loading is reported`() = runTest {
         val repository = FakeConsumptionRepository(
             schedule = ApiResult.NetworkError,
@@ -131,7 +168,7 @@ class ConsumptionViewModelTest {
 
     private class FakeConsumptionRepository(
         private val schedule: ApiResult<ActivitySchedule> = ApiResult.Failure(statusCode = 404),
-        private val report: ApiResult<ActivityReport> = ApiResult.Empty,
+        var report: ApiResult<ActivityReport> = ApiResult.Empty,
     ) : ConsumptionRepository {
         var savedSchedule: ActivitySchedule? = null
         var requestedPeriod: Pair<String, String>? = null
