@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_description">Monitorea tu consumo de agua, revisa las alertas y administra tus dispositivos en un solo lugar.</string>
+    <string name="auth_access_description">Accede a tu panel de monitoreo de agua.</string>
+    <string name="auth_create_description">Configura tu cuenta para empezar a monitorear tu consumo de agua.</string>
+    <string name="auth_back_to_welcome">Volver</string>
+    <string name="auth_show_password">Mostrar contraseña</string>
+    <string name="auth_hide_password">Ocultar contraseña</string>
+    <string name="header_alert_count">Abrir alertas, %1$d activas</string>
+    <string name="header_open_account">Abrir cuenta</string>
+</resources>
