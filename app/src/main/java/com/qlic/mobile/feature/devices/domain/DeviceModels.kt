@@ -9,6 +9,7 @@ data class Device(
     val status: DeviceStatus,
     val batteryPercentage: Int,
     val lastSyncAt: String,
+    val name: String? = null,
 )
 
 enum class DeviceStatus {
