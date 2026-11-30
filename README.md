@@ -1,6 +1,6 @@
 # Qlic Frontend Mobile
 
-Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Material 3. Consume el backend v1.4.0 de Qlic.
+Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Material 3. Consume el backend v1.5.0 de Qlic.
 
 ## Tecnologías
 
@@ -15,16 +15,18 @@ Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Ma
 ## Funcionalidades conectadas
 
 - Registro con términos vigentes, inicio de sesión y perfil editable.
+- Recuperación de contraseña mediante solicitud y confirmación con token, sin guardar el token ni la nueva contraseña fuera de la vista.
 - Sesión cifrada, acceso compartido y cambio de cuenta con permisos de propietario, operador y consulta.
 - Dashboard con consumo, caudal, presión y estado de dispositivos por ubicación. La última lectura del Dashboard puede consultarse sin conexión, con su fecha visible.
 - Creación de ubicaciones y puntos de agua. Registro por QR o ingreso manual, filtro de dispositivos por ubicación, edición del nombre y asignación de puntos por nombre.
 - Listado, filtrado, detalle y reconocimiento de alertas.
 - Configuración de umbrales, preferencias y destinatarios autorizados.
-- Reporte de consumo por período y comparación, con una vista de consumo dentro y fuera del horario configurado.
+- Reporte de consumo por período y comparación, con una vista de consumo dentro y fuera del horario configurado, tarifa configurable y meta mensual de reducción.
 - Inventario de tanques, registro, edición e historial de niveles.
 - Registro y seguimiento de incidencias vinculadas a dispositivos, puntos de agua o alertas. Solicitud de visita técnica según la suscripción.
 - Catálogo de planes del backend, activación de prueba, gestión de la suscripción y consulta de pagos simulados.
 - Interfaz completa en inglés y español latinoamericano (`es-419`).
+- Registro y retiro automático del token de notificaciones del dispositivo al abrir o cerrar la sesión.
 
 ## Requisitos
 
@@ -33,6 +35,7 @@ Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Ma
 - Emulador o dispositivo físico con Android 8.0 (API 26) o superior.
 - Cámara disponible para probar el escaneo QR. En un emulador también se puede usar el ingreso manual.
 - Conexión a Internet para acceder al backend desplegado.
+- Google Play services actualizado en el dispositivo para recibir notificaciones.
 
 ## Ejecución en Android Studio
 
@@ -44,6 +47,10 @@ Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Ma
 6. Crear una cuenta de prueba o iniciar sesión con una cuenta existente. El repositorio no incluye credenciales predeterminadas.
 
 Si el proyecto está dentro de OneDrive, los archivos generados se guardan en `C:\Android\Build\qlic-frontend-mobile` para evitar bloqueos de sincronización. La variable `QLIC_ANDROID_BUILD_ROOT` permite elegir otra ubicación local.
+
+## Firebase Cloud Messaging
+
+La app ya incluye la configuración oficial de Firebase para `com.qlic.mobile` y `com.qlic.mobile.debug`. Al iniciar una sesión, obtiene el token FCM del dispositivo y lo registra en el API; al cerrar sesión intenta retirarlo. Las notificaciones visibles requieren que el backend emita un envío al token registrado.
 
 ## Backend
 
@@ -79,6 +86,6 @@ La segunda instrucción requiere un emulador o dispositivo conectado. El APK de 
 - La sesión se cifra con AES-GCM y una clave protegida por Android Keystore.
 - Las copias de seguridad de la aplicación están deshabilitadas para no exportar la sesión.
 - La compilación `release` aplica reducción y ofuscación.
-- No se incluyen claves, tokens, contraseñas, certificados ni credenciales de demostración.
+- No se incluyen tokens de usuarios, contraseñas, certificados ni credenciales de demostración. El archivo de configuración Firebase solo identifica los clientes Android públicos necesarios para FCM.
 
 La app aplica los permisos de la sesión a los controles y descarta las peticiones pendientes de sesiones anteriores. El backend decide el acceso a los datos y operaciones. La asignación de técnicos y la resolución interna de incidencias corresponden al personal de soporte.
