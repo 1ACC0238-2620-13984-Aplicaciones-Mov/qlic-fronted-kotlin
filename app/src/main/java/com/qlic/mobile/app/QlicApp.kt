@@ -50,6 +50,8 @@ internal fun QlicRoot(
     languageRepository: LanguageRepository,
     authViewModel: AuthViewModel,
     sessionModels: SessionViewModels,
+    onSessionOpened: suspend () -> Unit = {},
+    onSessionClosed: suspend () -> Unit = {},
 ) {
     val selectedLanguage by languageRepository.language.collectAsStateWithLifecycle(initialValue = null)
     val authState by authViewModel.state.collectAsStateWithLifecycle()
@@ -76,7 +78,10 @@ internal fun QlicRoot(
     val sessionId = authState.sessionId
     LaunchedEffect(sessionId) {
         if (sessionId == null) sessionModels.closeSession()
-        else showAuthForm = false
+        else {
+            showAuthForm = false
+            onSessionOpened()
+        }
     }
     val showWelcome = sessionId == null && !showAuthForm
     val view = LocalView.current
@@ -111,7 +116,10 @@ internal fun QlicRoot(
                     email = authState.sessionEmail,
                     accountId = authState.accountId,
                 ),
-                onSignOut = authViewModel::signOut,
+                onSignOut = {
+                    coroutineScope.launch { onSessionClosed() }
+                    authViewModel.signOut()
+                },
                 accountViewModel = models.account,
                 reportsViewModel = models.reports,
                 tanksViewModel = models.tanks,
@@ -138,6 +146,9 @@ internal fun QlicRoot(
                 onPasswordChanged = authViewModel::onPasswordChanged,
                 onNameChanged = authViewModel::onNameChanged,
                 onTermsChanged = authViewModel::onTermsChanged,
+                onPasswordConfirmationChanged = authViewModel::onPasswordConfirmationChanged,
+                onResetTokenChanged = authViewModel::onResetTokenChanged,
+                onBeginPasswordReset = authViewModel::beginPasswordReset,
                 onSubmit = authViewModel::submit,
                 onModeChanged = authViewModel::onModeChanged,
                 onShowTerms = authViewModel::showTerms,

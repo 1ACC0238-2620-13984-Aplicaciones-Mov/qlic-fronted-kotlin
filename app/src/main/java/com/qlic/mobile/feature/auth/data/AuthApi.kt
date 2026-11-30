@@ -16,7 +16,20 @@ interface AuthApi {
 
     @GET("api/v1/terms-of-service/current")
     suspend fun getTerms(): Response<TermsOfServiceDto>
+
+    @POST("api/v1/authentication/password-reset/request")
+    suspend fun requestPasswordReset(@Body request: PasswordResetRequestDto): Response<Unit>
+
+    @POST("api/v1/authentication/password-reset/confirm")
+    suspend fun confirmPasswordReset(@Body request: PasswordResetConfirmationDto): Response<Unit>
 }
+
+data class PasswordResetRequestDto(@SerializedName("email") val email: String)
+
+data class PasswordResetConfirmationDto(
+    @SerializedName("token") val token: String,
+    @SerializedName("newPassword") val newPassword: String,
+)
 
 data class SignInDto(
     @SerializedName("email") val email: String,

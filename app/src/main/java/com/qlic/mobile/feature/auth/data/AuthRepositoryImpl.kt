@@ -81,6 +81,12 @@ class AuthRepositoryImpl(
         is ApiResult.Failure -> result
     }
 
+    override suspend fun requestPasswordReset(email: String): AuthResult<Unit> =
+        apiCall { api.requestPasswordReset(PasswordResetRequestDto(email)) }.toAuthUnit()
+
+    override suspend fun confirmPasswordReset(token: String, newPassword: String): AuthResult<Unit> =
+        apiCall { api.confirmPasswordReset(PasswordResetConfirmationDto(token, newPassword)) }.toAuthUnit()
+
     private fun Response<AuthenticationDto>.toAuthResult(): AuthSession? = body()
         ?.takeIf { isSuccessful }
         ?.let { body ->
@@ -105,4 +111,11 @@ class AuthRepositoryImpl(
         in 500..599 -> AuthError.Server
         else -> AuthError.Unknown
     }
+}
+
+private fun ApiResult<*>.toAuthUnit(): AuthResult<Unit> = when (this) {
+    is ApiResult.Success, ApiResult.Empty -> AuthResult.Success(Unit)
+    ApiResult.NetworkError -> AuthResult.Failure(AuthError.Network)
+    ApiResult.Unauthorized -> AuthResult.Failure(AuthError.Unauthorized)
+    is ApiResult.Failure -> AuthResult.Failure(if (statusCode == 400) AuthError.InvalidPassword else AuthError.Server)
 }

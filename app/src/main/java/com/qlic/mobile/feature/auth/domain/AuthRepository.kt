@@ -10,4 +10,6 @@ interface AuthRepository {
     suspend fun switchAccount(accountId: String): AuthResult<AuthSession>
 
     suspend fun getTerms(): ApiResult<TermsOfService>
+    suspend fun requestPasswordReset(email: String): AuthResult<Unit>
+    suspend fun confirmPasswordReset(token: String, newPassword: String): AuthResult<Unit>
 }

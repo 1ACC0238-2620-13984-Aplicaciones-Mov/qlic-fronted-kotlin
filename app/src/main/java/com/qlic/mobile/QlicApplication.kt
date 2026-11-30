@@ -27,6 +27,8 @@ import com.qlic.mobile.feature.devices.data.DeviceApi
 import com.qlic.mobile.feature.dashboard.data.MonitoringApi
 import com.qlic.mobile.feature.dashboard.data.MonitoringRepository
 import com.qlic.mobile.feature.reports.data.ReportsApi
+import com.qlic.mobile.feature.notifications.data.DeviceTokenRequest
+import com.qlic.mobile.feature.notifications.data.NotificationsApi
 import com.qlic.mobile.feature.tanks.data.TanksApi
 import com.qlic.mobile.feature.sharing.data.SharingApi
 import com.qlic.mobile.feature.sharing.data.SharingRepositoryImpl
@@ -42,6 +44,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.tasks.await
+import com.qlic.mobile.core.network.apiCall
 
 private val Context.languageDataStore by preferencesDataStore(name = "language_preferences")
 private val Context.sessionDataStore by preferencesDataStore(name = "secure_session_preferences")
@@ -83,6 +88,23 @@ class QlicApplication : Application() {
     val signInUseCase: SignInUseCase by lazy { SignInUseCase(authRepository) }
     val signUpUseCase: SignUpUseCase by lazy { SignUpUseCase(authRepository) }
     val switchAccountUseCase: SwitchAccountUseCase by lazy { SwitchAccountUseCase(authRepository) }
+
+    private val notificationsApi by lazy {
+        ApiClientFactory.createAuthenticatedRetrofit(
+            sessionSnapshot = sessionSnapshot,
+            onUnauthorized = { expired -> applicationScope.launch { sessionStore.clearIfCurrent(expired.sessionId) } },
+        ).create(NotificationsApi::class.java)
+    }
+
+    suspend fun registerPushToken() {
+        val token = runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull()?.trim().orEmpty()
+        if (token.isNotEmpty()) apiCall { notificationsApi.register(DeviceTokenRequest(token)) }
+    }
+
+    suspend fun unregisterPushToken() {
+        val token = runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull()?.trim().orEmpty()
+        if (token.isNotEmpty()) apiCall { notificationsApi.unregister(token) }
+    }
 
     internal fun apiForSession(sessionId: String) = QlicSessionApi(
         context = this,

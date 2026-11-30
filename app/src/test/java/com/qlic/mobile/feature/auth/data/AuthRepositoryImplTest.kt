@@ -120,6 +120,10 @@ class AuthRepositoryImplTest {
                 ),
             )
         }
+
+        override suspend fun requestPasswordReset(request: PasswordResetRequestDto): Response<Unit> = Response.success(202, Unit)
+
+        override suspend fun confirmPasswordReset(request: PasswordResetConfirmationDto): Response<Unit> = Response.success(204, Unit)
     }
 
     private class FakeAccountSessionApi : AccountSessionApi {

@@ -10,7 +10,8 @@ app/build/
 *.jks
 *.keystore
 keystore.properties
-google-services.json
+# The checked-in Firebase configuration only identifies the public Android clients.
+!app/google-services.json
 firebase-debug.log*
 *.hprof
 .worktrees/
