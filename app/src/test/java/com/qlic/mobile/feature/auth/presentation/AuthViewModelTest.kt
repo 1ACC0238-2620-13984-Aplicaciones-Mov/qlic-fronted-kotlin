@@ -37,7 +37,7 @@ class AuthViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = FakeSessionStore()
         val repository = FakeAuthRepository(store)
-        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store)
+        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store, requestPasswordReset = repository::requestPasswordReset, confirmPasswordReset = repository::confirmPasswordReset)
         try {
             advanceUntilIdle()
             val ownerSession = viewModel.state.value.sessionId
@@ -63,7 +63,7 @@ class AuthViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = FakeSessionStore()
         val repository = FakeAuthRepository(store)
-        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store)
+        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store, requestPasswordReset = repository::requestPasswordReset, confirmPasswordReset = repository::confirmPasswordReset)
         try {
             advanceUntilIdle()
             val ownerSession = viewModel.state.value.sessionId
@@ -75,6 +75,63 @@ class AuthViewModelTest {
             assertEquals(AuthError.Forbidden, viewModel.state.value.error)
             assertEquals(ownerSession, viewModel.state.value.sessionId)
             assertTrue(viewModel.state.value.isOwner)
+        } finally {
+            viewModel.viewModelScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `password reset request reports neutral success and confirmation returns to sign in`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = FakeSessionStore().also { it.clear() }
+        val repository = FakeAuthRepository(store)
+        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store, requestPasswordReset = repository::requestPasswordReset, confirmPasswordReset = repository::confirmPasswordReset)
+        try {
+            advanceUntilIdle()
+            viewModel.beginPasswordReset()
+            viewModel.onEmailChanged("ana@qlic.com")
+            viewModel.submit()
+            advanceUntilIdle()
+
+            assertEquals("ana@qlic.com", repository.resetEmail)
+            assertEquals(AuthMode.ResetConfirm, viewModel.state.value.mode)
+            assertTrue(viewModel.state.value.resetRequested)
+
+            viewModel.onResetTokenChanged("single-use-token")
+            viewModel.onPasswordChanged("NuevaClave2026!")
+            viewModel.onPasswordConfirmationChanged("NuevaClave2026!")
+            viewModel.submit()
+            advanceUntilIdle()
+
+            assertEquals("single-use-token", repository.resetToken)
+            assertEquals(AuthMode.SignIn, viewModel.state.value.mode)
+        } finally {
+            viewModel.viewModelScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `invalid reset confirmation does not call the repository`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = FakeSessionStore().also { it.clear() }
+        val repository = FakeAuthRepository(store)
+        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store, requestPasswordReset = repository::requestPasswordReset, confirmPasswordReset = repository::confirmPasswordReset)
+        try {
+            advanceUntilIdle()
+            viewModel.beginPasswordReset()
+            viewModel.onEmailChanged("ana@qlic.com")
+            viewModel.submit()
+            advanceUntilIdle()
+            viewModel.onResetTokenChanged("token")
+            viewModel.onPasswordChanged("short")
+            viewModel.onPasswordConfirmationChanged("different")
+            viewModel.submit()
+            advanceUntilIdle()
+
+            assertNull(repository.resetToken)
+            assertEquals(AuthError.InvalidPassword, viewModel.state.value.error)
         } finally {
             viewModel.viewModelScope.cancel()
             Dispatchers.resetMain()
@@ -102,6 +159,8 @@ class AuthViewModelTest {
     private class FakeAuthRepository(private val store: SessionStore) : AuthRepository {
         var request: SignInRequest? = null
         var switchRequest: String? = null
+        var resetEmail: String? = null
+        var resetToken: String? = null
 
         override suspend fun signIn(request: SignInRequest): AuthResult<AuthSession> {
             this.request = request
@@ -132,5 +191,15 @@ class AuthViewModelTest {
         }
 
         override suspend fun getTerms(): ApiResult<TermsOfService> = ApiResult.Empty
+
+        override suspend fun requestPasswordReset(email: String): AuthResult<Unit> {
+            resetEmail = email
+            return AuthResult.Success(Unit)
+        }
+
+        override suspend fun confirmPasswordReset(token: String, newPassword: String): AuthResult<Unit> {
+            resetToken = token
+            return AuthResult.Success(Unit)
+        }
     }
 }

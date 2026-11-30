@@ -26,6 +26,8 @@ class AuthViewModel(
     private val switchAccountUseCase: SwitchAccountUseCase,
     private val sessionStore: SessionStore,
     private val getTerms: suspend () -> ApiResult<TermsOfService> = { ApiResult.Empty },
+    private val requestPasswordReset: suspend (String) -> AuthResult<Unit> = { AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.Unknown) },
+    private val confirmPasswordReset: suspend (String, String) -> AuthResult<Unit> = { _, _ -> AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.Unknown) },
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = mutableState.asStateFlow()
@@ -59,6 +61,9 @@ class AuthViewModel(
 
     fun onEmailChanged(value: String) = mutableState.update { it.copy(email = value, error = null) }
     fun onPasswordChanged(value: String) = mutableState.update { it.copy(password = value, error = null) }
+    fun onPasswordConfirmationChanged(value: String) = mutableState.update { it.copy(passwordConfirmation = value, error = null) }
+    fun onResetTokenChanged(value: String) = mutableState.update { it.copy(resetToken = value, error = null) }
+    fun beginPasswordReset() = mutableState.update { AuthUiState(mode = AuthMode.ResetRequest, email = it.email) }
     fun onNameChanged(value: String) = mutableState.update { it.copy(fullName = value, error = null) }
     fun onTermsChanged(value: Boolean) = mutableState.update { it.copy(acceptedTerms = value, error = null) }
     fun onModeChanged(mode: AuthMode) {
@@ -110,6 +115,8 @@ class AuthViewModel(
                 target != null -> target.accountId?.let { switchAccountUseCase(it) }
                     ?: AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.Unknown)
                 snapshot.mode == AuthMode.SignIn -> signInUseCase(SignInRequest(snapshot.email, snapshot.password))
+                snapshot.mode == AuthMode.ResetRequest -> requestPasswordReset(snapshot.email)
+                snapshot.mode == AuthMode.ResetConfirm -> if (snapshot.resetToken.isBlank() || snapshot.password != snapshot.passwordConfirmation || snapshot.password.length !in 8..72) AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.InvalidPassword) else confirmPasswordReset(snapshot.resetToken, snapshot.password)
                 else -> signUpUseCase(
                     SignUpRequest(
                         fullName = snapshot.fullName,
@@ -121,11 +128,11 @@ class AuthViewModel(
             }
             mutableState.update {
                 when (result) {
-                    is AuthResult.Success -> it.copy(
-                        isLoading = false,
-                        password = "",
-                        accountSwitch = null,
-                    )
+                    is AuthResult.Success -> when (snapshot.mode) {
+                        AuthMode.ResetRequest -> it.copy(isLoading = false, mode = AuthMode.ResetConfirm, resetRequested = true, password = "", passwordConfirmation = "")
+                        AuthMode.ResetConfirm -> AuthUiState(mode = AuthMode.SignIn)
+                        else -> it.copy(isLoading = false, password = "", accountSwitch = null)
+                    }
                     is AuthResult.Failure -> it.copy(isLoading = false, error = result.error)
                 }
             }
@@ -144,9 +151,11 @@ class AuthViewModel(
         private val switchAccountUseCase: SwitchAccountUseCase,
         private val sessionStore: SessionStore,
         private val getTerms: suspend () -> ApiResult<TermsOfService> = { ApiResult.Empty },
+        private val requestPasswordReset: suspend (String) -> AuthResult<Unit> = { AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.Unknown) },
+        private val confirmPasswordReset: suspend (String, String) -> AuthResult<Unit> = { _, _ -> AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.Unknown) },
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            AuthViewModel(signInUseCase, signUpUseCase, switchAccountUseCase, sessionStore, getTerms) as T
+            AuthViewModel(signInUseCase, signUpUseCase, switchAccountUseCase, sessionStore, getTerms, requestPasswordReset, confirmPasswordReset) as T
     }
 }

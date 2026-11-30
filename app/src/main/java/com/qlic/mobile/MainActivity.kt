@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
             app.switchAccountUseCase,
             app.sessionStore,
             app.authRepository::getTerms,
+            app.authRepository::requestPasswordReset,
+            app.authRepository::confirmPasswordReset,
         )
     }
 

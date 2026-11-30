@@ -60,6 +60,9 @@ fun AuthScreen(
     onPasswordChanged: (String) -> Unit,
     onNameChanged: (String) -> Unit,
     onTermsChanged: (Boolean) -> Unit,
+    onPasswordConfirmationChanged: (String) -> Unit = {},
+    onResetTokenChanged: (String) -> Unit = {},
+    onBeginPasswordReset: () -> Unit = {},
     onSubmit: () -> Unit,
     onModeChanged: (AuthMode) -> Unit,
     selectedLanguage: AppLanguage = AppLanguage.English,
@@ -69,6 +72,7 @@ fun AuthScreen(
     onBackToWelcome: (() -> Unit)? = null,
 ) {
     val isSignUp = state.mode == AuthMode.SignUp
+    val isReset = state.mode == AuthMode.ResetRequest || state.mode == AuthMode.ResetConfirm
     val focusManager = LocalFocusManager.current
     var passwordVisible by remember(state.mode) { mutableStateOf(false) }
     val submit: () -> Unit = {
@@ -108,11 +112,11 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        stringResource(if (isSignUp) R.string.auth_create_title else R.string.auth_welcome),
+                        stringResource(if (isSignUp) R.string.auth_create_title else if (isReset) R.string.auth_reset_title else R.string.auth_welcome),
                         style = MaterialTheme.typography.headlineMedium,
                     )
                     Text(
-                        stringResource(if (isSignUp) R.string.auth_create_description else R.string.auth_access_description),
+                        stringResource(if (isSignUp) R.string.auth_create_description else if (isReset) R.string.auth_reset_description else R.string.auth_access_description),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     state.error?.let { error ->
@@ -141,7 +145,15 @@ fun AuthScreen(
                         modifier = Modifier.testTag("auth-email"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     )
-                    QlicTextField(
+                    if (state.mode == AuthMode.ResetConfirm) {
+                        QlicTextField(
+                            value = state.resetToken,
+                            onValueChange = onResetTokenChanged,
+                            label = stringResource(R.string.auth_reset_token),
+                            modifier = Modifier.testTag("auth-reset-token"),
+                        )
+                    }
+                    if (state.mode != AuthMode.ResetRequest) QlicTextField(
                         value = state.password,
                         onValueChange = onPasswordChanged,
                         label = stringResource(R.string.auth_password),
@@ -169,18 +181,28 @@ fun AuthScreen(
                             Text(stringResource(R.string.auth_view_terms))
                         }
                     }
+                    if (state.mode == AuthMode.ResetConfirm) {
+                        QlicTextField(
+                            value = state.passwordConfirmation,
+                            onValueChange = onPasswordConfirmationChanged,
+                            label = stringResource(R.string.auth_reset_confirm_password),
+                            modifier = Modifier.testTag("auth-reset-confirmation"),
+                            visualTransformation = PasswordVisualTransformation(),
+                        )
+                    }
                     QlicButton(
-                        text = stringResource(if (isSignUp) R.string.auth_create_account else R.string.auth_sign_in),
+                        text = stringResource(if (isSignUp) R.string.auth_create_account else if (isReset) R.string.auth_reset_submit else R.string.auth_sign_in),
                         onClick = submit,
                         enabled = !state.isLoading,
                         modifier = Modifier.testTag("auth-submit"),
                     )
                     TextButton(
-                        onClick = { onModeChanged(if (isSignUp) AuthMode.SignIn else AuthMode.SignUp) },
+                        onClick = { if (!isReset) onModeChanged(if (isSignUp) AuthMode.SignIn else AuthMode.SignUp) else onModeChanged(AuthMode.SignIn) },
                         modifier = Modifier.align(Alignment.CenterHorizontally).testTag("auth-mode-toggle"),
                     ) {
-                        Text(stringResource(if (isSignUp) R.string.auth_go_to_sign_in else R.string.auth_go_to_sign_up))
+                        Text(stringResource(if (isSignUp || isReset) R.string.auth_go_to_sign_in else R.string.auth_go_to_sign_up))
                     }
+                    if (state.mode == AuthMode.SignIn) TextButton(onClick = onBeginPasswordReset) { Text(stringResource(R.string.auth_forgot_password)) }
                 }
             }
         }

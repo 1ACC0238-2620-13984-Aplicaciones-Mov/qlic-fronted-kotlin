@@ -295,4 +295,10 @@
     <string name="sharing_users_empty">Nadie más tiene acceso todavía.</string>
     <string name="sharing_revoke">Revocar acceso</string>
     <string name="sharing_issued_heading">Invitaciones que enviaste</string>
+    <string name="auth_reset_title">Recupera tu contraseña</string>
+    <string name="auth_reset_description">Solicita el enlace e ingresa el token con tu nueva contraseña.</string>
+    <string name="auth_reset_token">Token de recuperación</string>
+    <string name="auth_reset_confirm_password">Confirma la nueva contraseña</string>
+    <string name="auth_reset_submit">Continuar</string>
+    <string name="auth_forgot_password">¿Olvidaste tu contraseña?</string>
 </resources>

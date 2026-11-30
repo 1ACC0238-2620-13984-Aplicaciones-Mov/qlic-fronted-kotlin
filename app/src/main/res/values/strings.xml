@@ -295,4 +295,10 @@
     <string name="sharing_users_empty">Nobody else has access yet.</string>
     <string name="sharing_revoke">Revoke access</string>
     <string name="sharing_issued_heading">Invitations you sent</string>
+    <string name="auth_reset_title">Reset your password</string>
+    <string name="auth_reset_description">Request a reset link, then enter its token and your new password.</string>
+    <string name="auth_reset_token">Reset token</string>
+    <string name="auth_reset_confirm_password">Confirm new password</string>
+    <string name="auth_reset_submit">Continue</string>
+    <string name="auth_forgot_password">Forgot password?</string>
 </resources>
