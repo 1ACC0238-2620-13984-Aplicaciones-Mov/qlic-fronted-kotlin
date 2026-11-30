@@ -3,6 +3,8 @@ package com.qlic.mobile.feature.auth.data
 import com.google.gson.annotations.SerializedName
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.POST
 
 interface AuthApi {
@@ -11,11 +13,27 @@ interface AuthApi {
 
     @POST("api/v1/authentication/sign-up")
     suspend fun signUp(@Body request: SignUpDto): Response<AccountDto>
+
+    @GET("api/v1/terms-of-service/current")
+    suspend fun getTerms(): Response<TermsOfServiceDto>
 }
 
 data class SignInDto(
     @SerializedName("email") val email: String,
     @SerializedName("password") val password: String,
+)
+
+interface AccountSessionApi {
+    @POST("api/v1/accounts/{accountId}/sessions")
+    suspend fun switchAccount(@Path("accountId") accountId: String): Response<AuthenticationDto>
+}
+
+data class TermsOfServiceDto(
+    @SerializedName("version") val version: String,
+    @SerializedName("language") val language: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("content") val content: String,
+    @SerializedName("updatedOn") val updatedOn: String,
 )
 
 data class SignUpDto(
@@ -44,4 +62,13 @@ data class AuthenticationDto(
     @SerializedName("token") val token: String,
     @SerializedName("tokenType") val tokenType: String,
     @SerializedName("expiresAt") val expiresAt: String,
+    @SerializedName("permission") val permission: String? = null,
+    @SerializedName("accountName") val accountName: String? = null,
+    @SerializedName("sharedAccounts") val sharedAccounts: List<SharedAccountDto> = emptyList(),
+)
+
+data class SharedAccountDto(
+    @SerializedName("accountId") val accountId: String,
+    @SerializedName("accountName") val accountName: String,
+    @SerializedName("permission") val permission: String? = null,
 )

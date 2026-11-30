@@ -1,5 +1,6 @@
 package com.qlic.mobile.feature.auth.domain
 
+import com.qlic.mobile.core.network.ApiResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,5 +44,10 @@ class AuthUseCasesTest {
             signUpCalled = true
             return AuthResult.Success(AuthSession("token", "account-id"))
         }
+
+        override suspend fun switchAccount(accountId: String): AuthResult<AuthSession> =
+            AuthResult.Success(AuthSession("token", accountId))
+
+        override suspend fun getTerms(): ApiResult<TermsOfService> = ApiResult.Empty
     }
 }

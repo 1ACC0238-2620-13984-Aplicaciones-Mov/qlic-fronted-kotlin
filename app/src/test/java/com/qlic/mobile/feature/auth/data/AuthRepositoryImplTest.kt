@@ -1,5 +1,6 @@
 package com.qlic.mobile.feature.auth.data
 
+import com.qlic.mobile.feature.auth.domain.AccountPermission
 import com.qlic.mobile.feature.auth.domain.AuthResult
 import com.qlic.mobile.feature.auth.domain.AuthSession
 import com.qlic.mobile.feature.auth.domain.SignInRequest
@@ -23,7 +24,12 @@ class AuthRepositoryImplTest {
         val result = repository.signIn(SignInRequest("ana@qlic.com", "valid-pass"))
 
         assertTrue(result is AuthResult.Success<*>)
-        assertEquals("account-uuid", (result as AuthResult.Success<AuthSession>).value.accountId)
+        val session = (result as AuthResult.Success<AuthSession>).value
+        assertEquals("account-uuid", session.accountId)
+        assertEquals("ana@qlic.com", session.email)
+        assertEquals("Ana Ruiz", session.fullName)
+        assertEquals("Bearer", session.tokenType)
+        assertEquals("2026-12-01T00:00:00Z", session.expiresAt)
         assertEquals("jwt-token", sessionStore.savedSession?.accessToken)
     }
 
@@ -39,6 +45,20 @@ class AuthRepositoryImplTest {
         assertTrue(result is AuthResult.Success<*>)
         assertTrue(api.signUpCalled)
         assertTrue(api.signInCalled)
+    }
+
+    @Test
+    fun `shared account session replaces the token and persists backend permission`() = runBlocking {
+        val api = FakeAuthApi()
+        val store = FakeSessionStore()
+        val sessions = FakeAccountSessionApi()
+        val repository = AuthRepositoryImpl(api, store, sessions)
+
+        repository.switchAccount("shared-account")
+
+        assertEquals("shared-account", sessions.requestedAccountId)
+        assertEquals("shared-account", store.savedSession?.accountId)
+        assertEquals(AccountPermission.Viewer, store.savedSession?.permission)
     }
 
     @Test
@@ -62,9 +82,15 @@ class AuthRepositoryImplTest {
     private class FakeAuthApi : AuthApi {
         var signUpCalled = false
         var signInCalled = false
+        var lastSignIn: SignInDto? = null
+
+        override suspend fun getTerms(): Response<TermsOfServiceDto> = Response.success(
+            TermsOfServiceDto("1.0", "en", "Terms", "Service terms", "2026-11-10"),
+        )
 
         override suspend fun signIn(request: SignInDto): Response<AuthenticationDto> {
             signInCalled = true
+            lastSignIn = request
             return Response.success(
                 AuthenticationDto(
                     subscriberId = "subscriber-uuid",
@@ -74,6 +100,7 @@ class AuthRepositoryImplTest {
                     token = "jwt-token",
                     tokenType = "Bearer",
                     expiresAt = "2026-12-01T00:00:00Z",
+                    permission = "OWNER",
                 ),
             )
         }
@@ -95,6 +122,26 @@ class AuthRepositoryImplTest {
         }
     }
 
+    private class FakeAccountSessionApi : AccountSessionApi {
+        var requestedAccountId: String? = null
+
+        override suspend fun switchAccount(accountId: String): Response<AuthenticationDto> {
+            requestedAccountId = accountId
+            return Response.success(
+                AuthenticationDto(
+                    subscriberId = "subscriber-uuid",
+                    accountId = accountId,
+                    email = "ana@qlic.com",
+                    fullName = "Ana Ruiz",
+                    token = "shared-jwt-token",
+                    tokenType = "Bearer",
+                    expiresAt = "2026-12-01T00:00:00Z",
+                    permission = "VIEWER",
+                ),
+            )
+        }
+    }
+
     private class FakeSessionStore : SessionStore {
         private val state = MutableStateFlow<AuthSession?>(null)
         override val session: Flow<AuthSession?> = state
@@ -106,6 +153,10 @@ class AuthRepositoryImplTest {
 
         override suspend fun clear() {
             state.value = null
+        }
+
+        override suspend fun clearIfCurrent(sessionId: String) {
+            if (state.value?.sessionId == sessionId) state.value = null
         }
     }
 }

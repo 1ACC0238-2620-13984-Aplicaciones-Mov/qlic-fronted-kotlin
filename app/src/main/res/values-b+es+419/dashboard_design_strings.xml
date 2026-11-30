@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_monitoring_title">Panel de monitoreo de agua</string>
+    <string name="dashboard_metric_today">Consumo hoy</string>
+    <string name="dashboard_metric_flow">Caudal</string>
+    <string name="dashboard_metric_pressure">Presión</string>
+    <string name="dashboard_metric_active_alerts">Alertas activas</string>
+    <string name="dashboard_metric_liters">%1$s L</string>
+    <string name="dashboard_metric_liters_per_minute">%1$s L/min</string>
+    <string name="dashboard_metric_bar">%1$s bar</string>
+    <string name="dashboard_refresh">Actualizar</string>
+    <string name="dashboard_history_title">Consumo de agua</string>
+    <string name="dashboard_history_period">Totales diarios de los últimos 7 días</string>
+    <string name="dashboard_history_empty">No hay lecturas en este período.</string>
+    <string name="dashboard_history_error">No se pudo cargar el historial de consumo.</string>
+    <string name="dashboard_history_offline">Conéctate para cargar el historial de consumo.</string>
+</resources>

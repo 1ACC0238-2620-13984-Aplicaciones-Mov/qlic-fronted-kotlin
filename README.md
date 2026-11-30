@@ -1,51 +1,84 @@
-# Qlic Native Android
+# Qlic Frontend Mobile
 
-Native Android application for Qlic water monitoring, built with Kotlin and Jetpack Compose.
+Aplicación Android nativa de Qlic desarrollada con Kotlin, Jetpack Compose y Material 3. Consume el backend v1.4.0 de Qlic.
 
-## Current scope
+## Tecnologías
 
-- Native Android application with Kotlin, Jetpack Compose and Material 3.
-- English and Latin American Spanish (`es-419`) with persistent language selection.
-- Sign-in and account registration against the deployed Qlic API.
-- JWT session protected with Android Keystore encryption and DataStore persistence.
-- Authenticated navigation: Dashboard, Alerts, Reports, Business and More.
-- Devices and Tanks are grouped under Business; Support and Account are grouped under More.
+- Kotlin y corrutinas.
+- Jetpack Compose y Material 3.
+- Navigation Compose.
+- Retrofit, OkHttp y Gson.
+- DataStore y Android Keystore para la sesión.
+- CameraX y ML Kit para el registro mediante código QR.
+- JUnit y pruebas instrumentadas de Compose.
 
-## Requirements
+## Funcionalidades conectadas
 
-- Android Studio with JDK 17 or newer.
+- Registro con términos vigentes, inicio de sesión y perfil editable.
+- Sesión cifrada, acceso compartido y cambio de cuenta con permisos de propietario, operador y consulta.
+- Dashboard con consumo, caudal, presión y estado de dispositivos por ubicación. La última lectura del Dashboard puede consultarse sin conexión, con su fecha visible.
+- Creación de ubicaciones y puntos de agua. Registro por QR o ingreso manual, filtro de dispositivos por ubicación, edición del nombre y asignación de puntos por nombre.
+- Listado, filtrado, detalle y reconocimiento de alertas.
+- Configuración de umbrales, preferencias y destinatarios autorizados.
+- Reporte de consumo por período y comparación, con una vista de consumo dentro y fuera del horario configurado.
+- Inventario de tanques, registro, edición e historial de niveles.
+- Registro y seguimiento de incidencias vinculadas a dispositivos, puntos de agua o alertas. Solicitud de visita técnica según la suscripción.
+- Catálogo de planes del backend, activación de prueba, gestión de la suscripción y consulta de pagos simulados.
+- Interfaz completa en inglés y español latinoamericano (`es-419`).
+
+## Requisitos
+
+- Android Studio con su JDK integrado.
 - Android SDK 37.
-- An emulator or physical device running Android 8.0 (API 26) or newer.
+- Emulador o dispositivo físico con Android 8.0 (API 26) o superior.
+- Cámara disponible para probar el escaneo QR. En un emulador también se puede usar el ingreso manual.
+- Conexión a Internet para acceder al backend desplegado.
 
-## Run locally
+## Ejecución en Android Studio
 
-Open this folder in Android Studio, allow Gradle synchronization to finish, select a device and run the `app` configuration.
+1. Abrir la carpeta del proyecto en Android Studio.
+2. Esperar a que finalice la sincronización de Gradle.
+3. Crear o seleccionar un dispositivo virtual con API 26 o superior.
+4. Seleccionar la configuración `app`.
+5. Ejecutar la aplicación.
+6. Crear una cuenta de prueba o iniciar sesión con una cuenta existente. El repositorio no incluye credenciales predeterminadas.
 
-The debug build can also be verified from PowerShell:
-
-```powershell
-$env:TEMP='C:\Android\Temp'
-$env:TMP='C:\Android\Temp'
-.\gradlew.bat testDebugUnitTest lintDebug connectedDebugAndroidTest assembleDebug
-```
-
-When the checkout is inside OneDrive, generated build files are written to `C:\Android\Build\qlic-frontend-mobile` to prevent synchronization locks. Set `QLIC_ANDROID_BUILD_ROOT` to use a different local build directory.
+Si el proyecto está dentro de OneDrive, los archivos generados se guardan en `C:\Android\Build\qlic-frontend-mobile` para evitar bloqueos de sincronización. La variable `QLIC_ANDROID_BUILD_ROOT` permite elegir otra ubicación local.
 
 ## Backend
 
-The debug and release builds use:
+La URL base utilizada por las variantes `debug` y `release` es:
 
-`https://qlic-backend-api.onrender.com/`
+```text
+https://qlic-backend-api.onrender.com/
+```
 
-Authentication endpoints:
+La instancia gratuita puede tardar en responder la primera vez mientras se reactiva. La aplicación conserva estados de carga y permite reintentar las consultas.
 
-- `POST /api/v1/authentication/sign-in`
-- `POST /api/v1/authentication/sign-up`
+Para preparar una demostración, activa la prueba con una cuenta de ensayo. En **Negocio → Dispositivos**, crea una ubicación y un punto de agua, registra un dispositivo y asígnalo al punto. Envía lecturas al dispositivo con `POST /api/v1/consumption-readings` desde Swagger para visualizar datos en el Dashboard y los reportes. Un tanque recién creado muestra su primer porcentaje tras recibir una lectura por `POST /api/v1/tanks/{tankId}/levels`.
 
-## Security
+[Documentación de la API](https://qlic-backend-api.onrender.com/swagger-ui/index.html)
 
-- Cleartext HTTP traffic is disabled.
-- Access tokens are never logged or committed.
-- JWT values are encrypted with an AES-GCM key held by Android Keystore.
-- Backups are disabled to avoid exporting local session data.
-- Release builds enable shrinking and obfuscation.
+## Verificación
+
+Desde PowerShell, usando el JDK de Android Studio:
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
+$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\Android\Temp\qlic-jvm-tmp'
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease
+.\gradlew.bat connectedDebugAndroidTest
+```
+
+La segunda instrucción requiere un emulador o dispositivo conectado. El APK de depuración queda firmado con la clave de desarrollo local. El APK de producción generado por `assembleRelease` no está firmado; para distribuirlo se debe configurar una clave de publicación administrada de forma segura y fuera del repositorio.
+
+## Seguridad y alcance de demostración
+
+- El tráfico HTTP sin cifrar está deshabilitado.
+- Los tokens no se registran ni se almacenan en texto plano.
+- La sesión se cifra con AES-GCM y una clave protegida por Android Keystore.
+- Las copias de seguridad de la aplicación están deshabilitadas para no exportar la sesión.
+- La compilación `release` aplica reducción y ofuscación.
+- No se incluyen claves, tokens, contraseñas, certificados ni credenciales de demostración.
+
+La app aplica los permisos de la sesión a los controles y descarta las peticiones pendientes de sesiones anteriores. El backend decide el acceso a los datos y operaciones. La asignación de técnicos y la resolución interna de incidencias corresponden al personal de soporte.

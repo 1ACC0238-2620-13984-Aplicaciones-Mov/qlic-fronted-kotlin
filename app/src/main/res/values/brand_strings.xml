@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_description">Monitor your water use, review alerts, and manage connected devices from one place.</string>
+    <string name="auth_access_description">Access your water monitoring dashboard.</string>
+    <string name="auth_create_description">Set up your account to start monitoring your water use.</string>
+    <string name="auth_back_to_welcome">Back</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="header_alert_count">Open alerts, %1$d active</string>
+    <string name="header_open_account">Open account</string>
+</resources>

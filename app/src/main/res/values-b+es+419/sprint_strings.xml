@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sprint_error_forbidden">Tu permiso en esta cuenta no permite realizar esta acción.</string>
+    <string name="sprint_read_only">Tienes acceso de solo lectura.</string>
+    <string name="sprint_activity_report_error">No se pudo actualizar el reporte.</string>
+    <string name="sprint_plan_price">%1$s / %2$d días</string>
+    <string name="sprint_plan_authorized_users">Usuarios autorizados: %1$d</string>
+    <string name="sprint_plan_visits">Visitas técnicas incluidas</string>
+    <string name="sprint_support_device">Dispositivo</string>
+    <string name="sprint_support_water_point">Punto de agua</string>
+    <string name="sprint_support_alert">Alerta activa</string>
+    <string name="sprint_support_targets_empty">No hay elementos de este tipo para vincular.</string>
+    <string name="sprint_support_target_required">Elige un dispositivo, un punto de agua o una alerta activa.</string>
+    <string name="sprint_support_detail">Detalle de la incidencia</string>
+    <string name="sprint_support_progress">Historial de estados</string>
+    <string name="sprint_support_progress_empty">Todavía no hay cambios de estado.</string>
+    <string name="sprint_support_visit">Solicitar visita técnica</string>
+    <string name="sprint_support_visit_date">Fecha preferida (AAAA-MM-DD)</string>
+    <string name="sprint_support_visit_from">Hora de inicio (HH:mm)</string>
+    <string name="sprint_support_visit_to">Hora de fin (HH:mm)</string>
+    <string name="sprint_support_visit_notes">Notas (opcional)</string>
+    <string name="sprint_support_visit_invalid">Elige hoy o una fecha posterior, ingresa una hora de fin posterior al inicio y usa hasta 300 caracteres en las notas.</string>
+    <string name="sprint_support_visit_forbidden">Esta cuenta o este plan no permite solicitar una visita técnica para esta incidencia.</string>
+    <string name="sprint_support_conflict">La incidencia cambió. Actualiza su estado antes de intentar otra acción.</string>
+    <string name="sprint_close">Cerrar</string>
+    <string name="sprint_retry">Reintentar</string>
+    <string name="sprint_legacy_session">Vuelve a iniciar sesión para confirmar tus permisos de acceso.</string>
+    <string name="sprint_sign_in_again">Volver a iniciar sesión</string>
+</resources>

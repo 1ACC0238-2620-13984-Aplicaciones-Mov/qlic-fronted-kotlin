@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_monitoring_title">Water monitoring dashboard</string>
+    <string name="dashboard_metric_today">Today’s use</string>
+    <string name="dashboard_metric_flow">Flow</string>
+    <string name="dashboard_metric_pressure">Pressure</string>
+    <string name="dashboard_metric_active_alerts">Active alerts</string>
+    <string name="dashboard_metric_liters">%1$s L</string>
+    <string name="dashboard_metric_liters_per_minute">%1$s L/min</string>
+    <string name="dashboard_metric_bar">%1$s bar</string>
+    <string name="dashboard_refresh">Refresh</string>
+    <string name="dashboard_history_title">Water consumption</string>
+    <string name="dashboard_history_period">Daily totals for the last 7 days</string>
+    <string name="dashboard_history_empty">No readings in this period.</string>
+    <string name="dashboard_history_error">Could not load consumption history.</string>
+    <string name="dashboard_history_offline">Connect to load consumption history.</string>
+</resources>

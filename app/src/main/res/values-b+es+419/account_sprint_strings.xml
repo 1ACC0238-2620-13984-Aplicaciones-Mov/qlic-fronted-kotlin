@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_switch_title">Cambiar de cuenta</string>
+    <string name="auth_switch_description">Ingresa tu contraseña para iniciar sesión en %1$s.</string>
+    <string name="auth_switch_access_denied">Ya no tienes acceso a esta cuenta.</string>
+    <string name="auth_view_terms">Ver términos y condiciones</string>
+    <string name="auth_terms_unavailable">No pudimos cargar los términos.</string>
+    <string name="auth_terms_version">Versión %1$s · Actualización del %2$s</string>
+    <string name="account_cancel">Cancelar</string>
+    <string name="account_close">Cerrar</string>
+    <string name="account_phone">Teléfono</string>
+    <string name="account_premises_name">Nombre de la cuenta</string>
+    <string name="account_permission">Nivel de acceso</string>
+    <string name="account_permission_owner">Propietario</string>
+    <string name="account_edit_profile">Editar perfil</string>
+    <string name="account_save_profile">Guardar perfil</string>
+    <string name="account_profile_saved">Perfil guardado.</string>
+    <string name="account_profile_invalid">Revisa los nombres obligatorios y la longitud de cada campo.</string>
+    <string name="account_profile_unavailable">No pudimos cargar o guardar tu perfil.</string>
+    <string name="sharing_shared_heading">Cuentas compartidas contigo</string>
+    <string name="sharing_shared_empty">Todavía no tienes cuentas compartidas.</string>
+    <string name="sharing_own_account">tu propia cuenta</string>
+    <string name="sharing_own_account_action">Volver a mi cuenta</string>
+    <string name="sharing_switch_account">Abrir cuenta</string>
+    <string name="sharing_active_account">Cuenta activa</string>
+    <string name="sharing_refresh">Actualizar cuentas e invitaciones</string>
+    <string name="sharing_invitation_unavailable">Esta invitación ya no está disponible.</string>
+    <string name="sharing_invitation_pending">Pendiente</string>
+    <string name="sharing_invitation_accepted">Aceptada</string>
+    <string name="sharing_invitation_expired">Vencida</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitoring_telemetry">Water monitoring</string>
+    <string name="monitoring_all_locations">All locations</string>
+    <string name="monitoring_select_location">Select a location</string>
+    <string name="monitoring_cached">Offline copy from %1$s</string>
+    <string name="monitoring_refresh">Refresh monitoring</string>
+    <string name="monitoring_no_readings">No readings yet</string>
+    <string name="monitoring_today">Today · %1$s L</string>
+    <string name="monitoring_month">This month · %1$s L</string>
+    <string name="monitoring_flow">Flow · %1$s L/min</string>
+    <string name="monitoring_pressure">Pressure · %1$s bar</string>
+    <string name="monitoring_no_pressure">No recent pressure measurement</string>
+    <string name="monitoring_last_reading">Last reading · %1$s</string>
+    <string name="monitoring_water_points">Water points</string>
+    <string name="monitoring_no_points">No water points found</string>
+    <string name="monitoring_no_locations">No locations found</string>
+    <string name="monitoring_location_error">Could not load locations.</string>
+    <string name="monitoring_telemetry_error">Could not load monitoring data.</string>
+    <string name="monitoring_network_error">Check your connection to load monitoring data.</string>
+    <string name="monitoring_forbidden">This account does not have permission for this action.</string>
+    <string name="monitoring_conflict">This item is already registered or conflicts with existing data.</string>
+    <string name="monitoring_invalid">Check the details and try again.</string>
+    <string name="monitoring_catalog_loading">Loading locations and water points…</string>
+    <string name="monitoring_add_location">Add location</string>
+    <string name="monitoring_location_name">Location name</string>
+    <string name="monitoring_add_point">Add water point</string>
+    <string name="monitoring_point_name">Water point name</string>
+    <string name="monitoring_rename_device">Rename device</string>
+    <string name="monitoring_device_name">Device name</string>
+    <string name="monitoring_unassigned">Unassigned</string>
+    <string name="monitoring_point_unavailable">Point unavailable</string>
+    <string name="monitoring_device_point">Water point · %1$s</string>
+    <string name="monitoring_point_location">%1$s (%2$s)</string>
+    <string name="monitoring_cancel">Cancel</string>
+</resources>

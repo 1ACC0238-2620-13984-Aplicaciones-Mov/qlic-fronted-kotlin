@@ -9,4 +9,6 @@ interface SessionStore {
     suspend fun save(session: AuthSession)
 
     suspend fun clear()
+
+    suspend fun clearIfCurrent(sessionId: String)
 }
