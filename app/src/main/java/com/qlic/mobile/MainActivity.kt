@@ -12,6 +12,7 @@ import com.qlic.mobile.app.QlicRoot
 import com.qlic.mobile.feature.account.AccountViewModel
 import com.qlic.mobile.feature.alerts.presentation.AlertsViewModel
 import com.qlic.mobile.feature.auth.presentation.AuthViewModel
+import com.qlic.mobile.feature.auth.domain.AccountPermission
 import com.qlic.mobile.feature.dashboard.presentation.DashboardViewModel
 import com.qlic.mobile.feature.devices.presentation.DevicesViewModel
 import com.qlic.mobile.feature.consumption.presentation.ConsumptionViewModel
@@ -25,7 +26,13 @@ class MainActivity : AppCompatActivity() {
     private val app get() = application as QlicApplication
 
     private val authViewModel: AuthViewModel by viewModels {
-        AuthViewModel.Factory(app.signInUseCase, app.signUpUseCase, app.sessionStore, app.authRepository::getTerms)
+        AuthViewModel.Factory(
+            app.signInUseCase,
+            app.signUpUseCase,
+            app.switchAccountUseCase,
+            app.sessionStore,
+            app.authRepository::getTerms,
+        )
     }
 
     private val sessionModels: SessionViewModels by viewModels {
@@ -48,10 +55,10 @@ class MainActivity : AppCompatActivity() {
 internal class SessionViewModels(private val app: QlicApplication) : ViewModel() {
     private var active: QlicSession? = null
 
-    fun open(id: String, canWrite: Boolean, isOwner: Boolean): QlicSession {
+    fun open(id: String, permission: AccountPermission): QlicSession {
         active?.takeIf { it.id == id }?.let { return it }
         closeSession()
-        return QlicSession(id, app, canWrite, isOwner).also { active = it }
+        return QlicSession(id, app, permission).also { active = it }
     }
 
     fun closeSession() {
@@ -69,9 +76,12 @@ internal class SessionViewModels(private val app: QlicApplication) : ViewModel()
 internal class QlicSession(
     val id: String,
     app: QlicApplication,
-    private val canWrite: Boolean,
-    private val isOwner: Boolean,
+    private val permission: AccountPermission,
 ) {
+    private val canConfigure = permission.canConfigure
+    private val canHandleIncidents = permission.canHandleIncidents
+    private val canManageSubscription = permission.canManageSubscription
+    private val canManageMembers = permission.canManageMembers
     private val store = ViewModelStore()
     private val api = app.apiForSession(id)
 
@@ -84,26 +94,26 @@ internal class QlicSession(
         )
     } }
     val devices by lazy { model {
-        DevicesViewModel(api.deviceRepository, monitoringRepository = api.monitoringRepository, canWrite = canWrite)
+        DevicesViewModel(api.deviceRepository, monitoringRepository = api.monitoringRepository, canWrite = canConfigure)
     } }
-    val alerts by lazy { model { AlertsViewModel(api.alertRepository, canWrite = canWrite) } }
-    val subscription by lazy { model { SubscriptionViewModel(api.subscriptionRepository, canWrite = canWrite) } }
-    val consumption by lazy { model { ConsumptionViewModel(api.consumptionRepository, canWrite = canWrite) } }
+    val alerts by lazy { model { AlertsViewModel(api.alertRepository, canWrite = canHandleIncidents) } }
+    val subscription by lazy { model { SubscriptionViewModel(api.subscriptionRepository, canWrite = canManageSubscription) } }
+    val consumption by lazy { model { ConsumptionViewModel(api.consumptionRepository, canWrite = canConfigure) } }
     val support by lazy { model {
         SupportViewModel(
             repository = api.supportRepository,
-            canWrite = canWrite,
+            canWrite = canHandleIncidents,
             getDevices = { api.deviceRepository.getDevices() },
             getWaterPoints = { api.monitoringRepository.getWaterPoints() },
         )
     } }
-    val sharing by lazy { model { SharingViewModel(api.sharingRepository, canManage = isOwner) } }
+    val sharing by lazy { model { SharingViewModel(api.sharingRepository, canManage = canManageMembers) } }
     val account by lazy { model { AccountViewModel(api.accounts) } }
     val reports by lazy { model { ReportsViewModel(api.reportsApi) } }
     val tanks by lazy { model {
         TanksViewModel(
             api = api.tanksApi,
-            canWrite = canWrite,
+            canWrite = canConfigure,
             locations = api.monitoringRepository::getLocations,
             devices = { api.deviceRepository.getDevices() },
         )

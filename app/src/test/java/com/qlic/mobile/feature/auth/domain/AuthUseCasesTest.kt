@@ -45,6 +45,9 @@ class AuthUseCasesTest {
             return AuthResult.Success(AuthSession("token", "account-id"))
         }
 
+        override suspend fun switchAccount(accountId: String): AuthResult<AuthSession> =
+            AuthResult.Success(AuthSession("token", accountId))
+
         override suspend fun getTerms(): ApiResult<TermsOfService> = ApiResult.Empty
     }
 }

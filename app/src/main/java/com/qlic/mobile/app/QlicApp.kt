@@ -94,7 +94,7 @@ internal fun QlicRoot(
     if (sessionId != null) {
         key(sessionId) {
             val models = remember(sessionId) {
-                sessionModels.open(sessionId, authState.canWrite, authState.isOwner)
+                sessionModels.open(sessionId, authState.permission)
             }
             QlicApp(
                 selectedLanguage = activeLanguage,
@@ -115,7 +115,7 @@ internal fun QlicRoot(
                 accountViewModel = models.account,
                 reportsViewModel = models.reports,
                 tanksViewModel = models.tanks,
-                canWrite = authState.canWrite,
+                canWrite = authState.permission.canConfigure,
                 isOwner = authState.isOwner,
                 requiresSignIn = authState.permission == AccountPermission.Unknown,
                 onSwitchAccount = authViewModel::switchAccount,
@@ -124,7 +124,6 @@ internal fun QlicRoot(
                 QlicTheme {
                     AccountSwitchDialog(
                         state = authState,
-                        onPasswordChanged = authViewModel::onPasswordChanged,
                         onDismiss = authViewModel::dismissAccountSwitch,
                         onSubmit = authViewModel::submit,
                     )

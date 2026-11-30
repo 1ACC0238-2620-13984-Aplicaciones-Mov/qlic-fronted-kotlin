@@ -48,14 +48,15 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `shared sign in sends selected account and persists backend permission`() = runBlocking {
+    fun `shared account session replaces the token and persists backend permission`() = runBlocking {
         val api = FakeAuthApi()
         val store = FakeSessionStore()
-        val repository = AuthRepositoryImpl(api, store)
+        val sessions = FakeAccountSessionApi()
+        val repository = AuthRepositoryImpl(api, store, sessions)
 
-        repository.signIn(SignInRequest("ana@qlic.com", "valid-pass", accountId = "shared-account"))
+        repository.switchAccount("shared-account")
 
-        assertEquals("shared-account", api.lastSignIn?.accountId)
+        assertEquals("shared-account", sessions.requestedAccountId)
         assertEquals("shared-account", store.savedSession?.accountId)
         assertEquals(AccountPermission.Viewer, store.savedSession?.permission)
     }
@@ -93,13 +94,13 @@ class AuthRepositoryImplTest {
             return Response.success(
                 AuthenticationDto(
                     subscriberId = "subscriber-uuid",
-                    accountId = request.accountId ?: "account-uuid",
+                    accountId = "account-uuid",
                     email = request.email,
                     fullName = "Ana Ruiz",
                     token = "jwt-token",
                     tokenType = "Bearer",
                     expiresAt = "2026-12-01T00:00:00Z",
-                    permission = if (request.accountId == null) "OWNER" else "VIEWER",
+                    permission = "OWNER",
                 ),
             )
         }
@@ -116,6 +117,26 @@ class AuthRepositoryImplTest {
                     phone = request.phone,
                     accountName = "Ana's account",
                     createdAt = "2026-11-10T00:00:00Z",
+                ),
+            )
+        }
+    }
+
+    private class FakeAccountSessionApi : AccountSessionApi {
+        var requestedAccountId: String? = null
+
+        override suspend fun switchAccount(accountId: String): Response<AuthenticationDto> {
+            requestedAccountId = accountId
+            return Response.success(
+                AuthenticationDto(
+                    subscriberId = "subscriber-uuid",
+                    accountId = accountId,
+                    email = "ana@qlic.com",
+                    fullName = "Ana Ruiz",
+                    token = "shared-jwt-token",
+                    tokenType = "Bearer",
+                    expiresAt = "2026-12-01T00:00:00Z",
+                    permission = "VIEWER",
                 ),
             )
         }

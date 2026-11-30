@@ -25,3 +25,10 @@ class SignUpUseCase(
         }
     }
 }
+
+class SwitchAccountUseCase(
+    private val repository: AuthRepository,
+) {
+    suspend operator fun invoke(accountId: String): AuthResult<AuthSession> =
+        repository.switchAccount(accountId)
+}

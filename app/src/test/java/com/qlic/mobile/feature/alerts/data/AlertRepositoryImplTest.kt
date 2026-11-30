@@ -18,14 +18,14 @@ import retrofit2.Response
 
 class AlertRepositoryImplTest {
     @Test
-    fun `list uses session account and safely maps alert enums and local date`() = runBlocking {
+    fun `list uses active token scope and safely maps alert enums and local date`() = runBlocking {
         val api = FakeAlertApi().apply {
             alerts = listOf(alertDto(state = "FUTURE_STATE", urgency = "FUTURE_URGENCY"))
         }
 
         val result = AlertRepositoryImpl(api, authenticatedSnapshot()).getAlerts()
 
-        assertEquals("account-id", api.requestedAccountId)
+        assertTrue(api.requestedWithoutAccountQuery)
         val alert = (result as ApiResult.Success).value.single()
         assertEquals(AlertState.Unknown, alert.state)
         assertEquals(Urgency.Unknown, alert.urgency)
@@ -33,18 +33,18 @@ class AlertRepositoryImplTest {
     }
 
     @Test
-    fun `detail includes both alert and session account identifiers`() = runBlocking {
+    fun `detail uses the alert identifier without an account query`() = runBlocking {
         val api = FakeAlertApi()
 
         val result = AlertRepositoryImpl(api, authenticatedSnapshot()).getAlert("alert-id")
 
         assertTrue(result is ApiResult.Success)
         assertEquals("alert-id", api.requestedAlertId)
-        assertEquals("account-id", api.requestedAccountId)
+        assertTrue(api.requestedWithoutAccountQuery)
     }
 
     @Test
-    fun `acknowledgement injects session account and action`() = runBlocking {
+    fun `acknowledgement sends only the action`() = runBlocking {
         val api = FakeAlertApi()
 
         val result = AlertRepositoryImpl(api, authenticatedSnapshot())
@@ -52,12 +52,11 @@ class AlertRepositoryImplTest {
 
         assertTrue(result is ApiResult.Success)
         assertEquals("alert-id", api.acknowledgedAlertId)
-        assertEquals("account-id", api.acknowledgeRequest?.accountId)
         assertEquals("Closed the main valve", api.acknowledgeRequest?.actionTaken)
     }
 
     @Test
-    fun `threshold operations preserve decimal values and account`() = runBlocking {
+    fun `threshold operations preserve decimal values without account payload`() = runBlocking {
         val api = FakeAlertApi()
         val repository = AlertRepositoryImpl(api, authenticatedSnapshot())
 
@@ -73,7 +72,6 @@ class AlertRepositoryImplTest {
 
         assertTrue(listed is ApiResult.Success)
         assertTrue(configured is ApiResult.Success)
-        assertEquals("account-id", api.thresholdRequest?.accountId)
         assertEquals(BigDecimal("125.50"), api.thresholdRequest?.customLimitLitersPerHour)
     }
 
@@ -89,7 +87,6 @@ class AlertRepositoryImplTest {
 
         assertTrue(current is ApiResult.Success)
         assertTrue(configured is ApiResult.Success)
-        assertEquals("account-id", api.preferenceRequest?.accountId)
         assertEquals("CRITICAL", api.preferenceRequest?.minimumUrgency)
     }
 
@@ -107,7 +104,6 @@ class AlertRepositoryImplTest {
         assertTrue(listed is ApiResult.Success)
         assertTrue(added is ApiResult.Success)
         assertTrue(toggled is ApiResult.Success)
-        assertEquals("account-id", api.recipientRequest?.accountId)
         assertEquals("recipient-id", api.toggledRecipientId)
         assertEquals(false, api.toggleRequest?.enabled)
     }
@@ -177,7 +173,7 @@ class AlertRepositoryImplTest {
 
     private inner class FakeAlertApi : AlertApi {
         var alerts = listOf(alertDto())
-        var requestedAccountId: String? = null
+        var requestedWithoutAccountQuery = false
         var requestedAlertId: String? = null
         var acknowledgedAlertId: String? = null
         var acknowledgeRequest: AcknowledgeAlertDto? = null
@@ -188,16 +184,16 @@ class AlertRepositoryImplTest {
         var toggleRequest: ToggleRecipientDto? = null
         var calls = 0
 
-        override suspend fun getAlerts(accountId: String): Response<List<LeakAlertDto>> {
+        override suspend fun getAlerts(): Response<List<LeakAlertDto>> {
             calls++
-            requestedAccountId = accountId
+            requestedWithoutAccountQuery = true
             return Response.success(alerts)
         }
 
-        override suspend fun getAlert(alertId: String, accountId: String): Response<LeakAlertDto> {
+        override suspend fun getAlert(alertId: String): Response<LeakAlertDto> {
             calls++
             requestedAlertId = alertId
-            requestedAccountId = accountId
+            requestedWithoutAccountQuery = true
             return Response.success(alertDto())
         }
 
@@ -211,9 +207,9 @@ class AlertRepositoryImplTest {
             return Response.success(alertDto(state = "ACKNOWLEDGED"))
         }
 
-        override suspend fun getThresholds(accountId: String): Response<List<ConsumptionThresholdDto>> {
+        override suspend fun getThresholds(): Response<List<ConsumptionThresholdDto>> {
             calls++
-            requestedAccountId = accountId
+            requestedWithoutAccountQuery = true
             return Response.success(listOf(thresholdDto()))
         }
 
@@ -223,9 +219,9 @@ class AlertRepositoryImplTest {
             return Response.success(thresholdDto())
         }
 
-        override suspend fun getPreferences(accountId: String): Response<NotificationPreferenceDto> {
+        override suspend fun getPreferences(): Response<NotificationPreferenceDto> {
             calls++
-            requestedAccountId = accountId
+            requestedWithoutAccountQuery = true
             return Response.success(preferenceDto())
         }
 
@@ -237,9 +233,9 @@ class AlertRepositoryImplTest {
             return Response.success(preferenceDto())
         }
 
-        override suspend fun getRecipients(accountId: String): Response<List<AuthorizedRecipientDto>> {
+        override suspend fun getRecipients(): Response<List<AuthorizedRecipientDto>> {
             calls++
-            requestedAccountId = accountId
+            requestedWithoutAccountQuery = true
             return Response.success(listOf(recipientDto()))
         }
 

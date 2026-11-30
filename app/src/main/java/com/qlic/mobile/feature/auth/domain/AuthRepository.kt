@@ -7,5 +7,7 @@ interface AuthRepository {
 
     suspend fun signUp(request: SignUpRequest): AuthResult<AuthSession>
 
+    suspend fun switchAccount(accountId: String): AuthResult<AuthSession>
+
     suspend fun getTerms(): ApiResult<TermsOfService>
 }

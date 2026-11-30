@@ -7,4 +7,5 @@ data class ApiProblem(
     @SerializedName("detail") val detail: String? = null,
     @SerializedName("status") val status: Int? = null,
     @SerializedName("code") val code: String? = null,
+    @SerializedName("errors") val errors: Map<String, String>? = null,
 )

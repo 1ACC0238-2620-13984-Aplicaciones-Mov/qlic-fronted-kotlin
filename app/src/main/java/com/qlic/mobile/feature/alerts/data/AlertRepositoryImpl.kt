@@ -21,38 +21,37 @@ class AlertRepositoryImpl(
     private val sessionSnapshot: SessionSnapshot,
 ) : AlertRepository {
     override suspend fun getAlerts(): ApiResult<List<LeakAlert>> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.getAlerts(accountId) }.map { list -> list.map { it.toDomain() } }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.getAlerts() }.map { list -> list.map { it.toDomain() } }
     }
 
     override suspend fun getAlert(alertId: String): ApiResult<LeakAlert> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.getAlert(alertId, accountId) }.map { it.toDomain() }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.getAlert(alertId) }.map { it.toDomain() }
     }
 
     override suspend fun acknowledgeAlert(
         alertId: String,
         actionTaken: String,
     ): ApiResult<LeakAlert> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         return apiCall {
-            api.acknowledgeAlert(alertId, AcknowledgeAlertDto(accountId, actionTaken))
+            api.acknowledgeAlert(alertId, AcknowledgeAlertDto(actionTaken))
         }.map { it.toDomain() }
     }
 
     override suspend fun getThresholds(): ApiResult<List<ConsumptionThreshold>> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.getThresholds(accountId) }.map { list -> list.map { it.toDomain() } }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.getThresholds() }.map { list -> list.map { it.toDomain() } }
     }
 
     override suspend fun configureThreshold(
         input: ConfigureThresholdInput,
     ): ApiResult<ConsumptionThreshold> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         return apiCall {
             api.configureThreshold(
                 ConfigureThresholdDto(
-                    accountId = accountId,
                     waterPointId = input.waterPointId,
                     period = input.period,
                     customLimitLitersPerHour = input.customLimitLitersPerHour,
@@ -63,18 +62,17 @@ class AlertRepositoryImpl(
     }
 
     override suspend fun getNotificationPreference(): ApiResult<NotificationPreference> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.getPreferences(accountId) }.map { it.toDomain() }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.getPreferences() }.map { it.toDomain() }
     }
 
     override suspend fun configureNotificationPreference(
         input: NotificationPreferenceInput,
     ): ApiResult<NotificationPreference> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         return apiCall {
             api.configurePreferences(
                 ConfigureNotificationPreferenceDto(
-                    accountId = accountId,
                     groupingWindowMinutes = input.groupingWindowMinutes,
                     minimumUrgency = input.minimumUrgency.toApiValue(),
                 ),
@@ -83,16 +81,15 @@ class AlertRepositoryImpl(
     }
 
     override suspend fun getRecipients(): ApiResult<List<AuthorizedRecipient>> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.getRecipients(accountId) }.map { list -> list.map { it.toDomain() } }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.getRecipients() }.map { list -> list.map { it.toDomain() } }
     }
 
     override suspend fun addRecipient(input: RecipientInput): ApiResult<AuthorizedRecipient> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         return apiCall {
             api.addRecipient(
                 AddRecipientDto(
-                    accountId = accountId,
                     fullName = input.fullName,
                     email = input.email,
                     devicePushToken = input.devicePushToken,
@@ -106,13 +103,13 @@ class AlertRepositoryImpl(
         recipientId: String,
         enabled: Boolean,
     ): ApiResult<AuthorizedRecipient> {
-        if (accountId() == null) return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         return apiCall {
             api.toggleRecipient(recipientId, ToggleRecipientDto(enabled))
         }.map { it.toDomain() }
     }
 
-    private fun accountId(): String? = sessionSnapshot.currentSession()?.accountId
+    private fun hasSession(): Boolean = sessionSnapshot.currentSession() != null
 
     private fun LeakAlertDto.toDomain() = LeakAlert(
         id = id,
