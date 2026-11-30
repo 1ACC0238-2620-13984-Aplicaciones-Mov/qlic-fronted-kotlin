@@ -15,6 +15,7 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
@@ -89,6 +90,13 @@ fun ReportsScreen(
         }
         state.period?.let { PeriodReportCard(it, locale) }
         state.comparison?.let { PeriodComparisonCard(it, locale) }
+        ReportSettingsCard(
+            tariff = state.tariff,
+            goal = state.goal,
+            error = state.settingsError,
+            onSaveTariff = viewModel::saveTariff,
+            onSaveGoal = viewModel::saveGoal,
+        )
 
         OutlinedButton(onClick = onOpenActivityHours, modifier = Modifier.testTag("reports-activity-hours")) {
             Text(stringResource(R.string.reports_sprint_activity_hours))
@@ -105,6 +113,38 @@ fun ReportsScreen(
                 viewModel.submit(from.toString(), to.toString())
             },
         )
+    }
+}
+
+@Composable
+private fun ReportSettingsCard(
+    tariff: com.qlic.mobile.feature.reports.data.TariffDto?,
+    goal: com.qlic.mobile.feature.reports.data.SustainabilityGoalDto?,
+    error: ReportsError?,
+    onSaveTariff: (String, String) -> Unit,
+    onSaveGoal: (String) -> Unit,
+) {
+    var category by rememberSaveable(tariff?.category) { mutableStateOf(tariff?.category ?: "DOMESTIC") }
+    var price by rememberSaveable(tariff?.pricePerCubicMeter) { mutableStateOf(tariff?.pricePerCubicMeter?.toPlainString().orEmpty()) }
+    var reduction by rememberSaveable(goal?.reductionPercentage) { mutableStateOf(goal?.reductionPercentage?.toString().orEmpty()) }
+    Card(Modifier.fillMaxWidth().testTag("reports-settings")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.reports_sprint_settings), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.reports_sprint_tariff_current, tariff?.pricePerCubicMeter?.toPlainString() ?: "–"))
+            OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.reports_sprint_tariff_category)) }, singleLine = true)
+            OutlinedTextField(price, { price = it }, label = { Text(stringResource(R.string.reports_sprint_tariff_price)) }, singleLine = true)
+            OutlinedButton(onClick = { onSaveTariff(category, price) }) {
+                Text(stringResource(R.string.reports_sprint_save_tariff))
+            }
+            Text(stringResource(R.string.reports_sprint_goal_current, goal?.reductionPercentage ?: 0))
+            OutlinedTextField(reduction, { reduction = it }, label = { Text(stringResource(R.string.reports_sprint_goal_percentage)) }, singleLine = true)
+            OutlinedButton(onClick = { onSaveGoal(reduction) }) {
+                Text(stringResource(R.string.reports_sprint_save_goal))
+            }
+            if (error != null) {
+                Text(stringResource(error.messageRes()), color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 

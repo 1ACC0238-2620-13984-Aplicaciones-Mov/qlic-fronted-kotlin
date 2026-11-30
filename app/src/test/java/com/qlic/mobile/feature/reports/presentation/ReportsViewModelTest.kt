@@ -3,6 +3,10 @@ package com.qlic.mobile.feature.reports.presentation
 import com.qlic.mobile.feature.reports.data.PeriodComparisonDto
 import com.qlic.mobile.feature.reports.data.PeriodReportDto
 import com.qlic.mobile.feature.reports.data.ReportsApi
+import com.qlic.mobile.feature.reports.data.TariffDto
+import com.qlic.mobile.feature.reports.data.SustainabilityGoalDto
+import com.qlic.mobile.feature.reports.data.UpdateGoalRequest
+import com.qlic.mobile.feature.reports.data.UpdateTariffRequest
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -59,9 +63,29 @@ class ReportsViewModelTest {
         assertEquals(ReportsError.Network, viewModel.state.value.error)
     }
 
+    @Test
+    fun savesTariffAndMonthlyGoalWithoutReloadingTheReport() = runTest {
+        val api = FakeReportsApi()
+        val viewModel = ReportsViewModel(api, StandardTestDispatcher(testScheduler)) {
+            LocalDate.of(2026, 11, 25)
+        }
+
+        viewModel.saveTariff("COMMERCIAL", "4.20")
+        advanceUntilIdle()
+        viewModel.saveGoal("20")
+        advanceUntilIdle()
+
+        assertEquals("COMMERCIAL", requireNotNull(viewModel.state.value.tariff).category)
+        assertEquals(BigDecimal("4.20"), requireNotNull(viewModel.state.value.tariff).pricePerCubicMeter)
+        assertEquals("2026-11", api.goalMonth)
+        assertEquals(20, requireNotNull(viewModel.state.value.goal).reductionPercentage)
+        assertNull(viewModel.state.value.settingsError)
+    }
+
     private class FakeReportsApi(private val comparisonFails: Boolean = false) : ReportsApi {
         val periodRequests = mutableListOf<Pair<String, String>>()
         val comparisonRequests = mutableListOf<Pair<String, String>>()
+        var goalMonth: String? = null
 
         override suspend fun getPeriod(from: String, to: String): Response<PeriodReportDto> {
             periodRequests += from to to
@@ -75,5 +99,31 @@ class ReportsViewModelTest {
                 PeriodComparisonDto(from, to, BigDecimal.ZERO, from, to, BigDecimal.ZERO, false, null, null),
             )
         }
+
+        override suspend fun getTariff(): Response<TariffDto> =
+            Response.success(TariffDto("DOMESTIC", BigDecimal("2.50"), false))
+
+        override suspend fun updateTariff(request: UpdateTariffRequest): Response<TariffDto> =
+            Response.success(TariffDto(request.category, request.customPricePerCubicMeter ?: BigDecimal("2.50"), request.customPricePerCubicMeter != null))
+
+        override suspend fun getGoal(month: String): Response<SustainabilityGoalDto> =
+            Response.success(goal(month, 10))
+
+        override suspend fun updateGoal(month: String, request: UpdateGoalRequest): Response<SustainabilityGoalDto> {
+            goalMonth = month
+            return Response.success(goal(month, request.reductionPercentage))
+        }
+
+        private fun goal(month: String, reduction: Int) = SustainabilityGoalDto(
+            month = month,
+            reductionPercentage = reduction,
+            baselineLiters = BigDecimal("1000"),
+            targetLiters = BigDecimal("900"),
+            consumedLiters = BigDecimal("300"),
+            targetUsedPercentage = BigDecimal("33"),
+            monthElapsedPercentage = BigDecimal("25"),
+            status = "ON_TRACK",
+            message = "On track",
+        )
     }
 }

@@ -12,6 +12,14 @@
     <string name="reports_sprint_invalid_range">Selecciona una fecha final igual o posterior a la inicial, con un máximo de 366 días de diferencia.</string>
     <string name="reports_sprint_error">No se pudo cargar el reporte.</string>
     <string name="reports_sprint_activity_hours">Horario de actividad</string>
+    <string name="reports_sprint_settings">Configuración de ahorro</string>
+    <string name="reports_sprint_tariff_current">Tarifa actual: %1$s por m³</string>
+    <string name="reports_sprint_tariff_category">Categoría (DOMESTIC o COMMERCIAL)</string>
+    <string name="reports_sprint_tariff_price">Tarifa personalizada por m³ (opcional)</string>
+    <string name="reports_sprint_save_tariff">Guardar tarifa</string>
+    <string name="reports_sprint_goal_current">Meta mensual de reducción: %1$d%%</string>
+    <string name="reports_sprint_goal_percentage">Porcentaje de reducción (1–90)</string>
+    <string name="reports_sprint_save_goal">Guardar meta</string>
     <string name="reports_sprint_period">Consumo del período</string>
     <string name="reports_sprint_no_readings">No hay lecturas de consumo en este período.</string>
     <string name="reports_sprint_liters">%1$,.2f L</string>

@@ -4,6 +4,9 @@ import com.google.gson.annotations.SerializedName
 import java.math.BigDecimal
 import retrofit2.Response
 import retrofit2.http.GET
+import retrofit2.http.Body
+import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ReportsApi {
@@ -18,7 +21,49 @@ interface ReportsApi {
         @Query("from") from: String,
         @Query("to") to: String,
     ): Response<PeriodComparisonDto>
+
+    @GET("api/v1/consumption/tariff")
+    suspend fun getTariff(): Response<TariffDto>
+
+    @PUT("api/v1/consumption/tariff")
+    suspend fun updateTariff(@Body request: UpdateTariffRequest): Response<TariffDto>
+
+    @GET("api/v1/consumption/goals/{month}")
+    suspend fun getGoal(@Path("month") month: String): Response<SustainabilityGoalDto>
+
+    @PUT("api/v1/consumption/goals/{month}")
+    suspend fun updateGoal(
+        @Path("month") month: String,
+        @Body request: UpdateGoalRequest,
+    ): Response<SustainabilityGoalDto>
 }
+
+data class TariffDto(
+    @SerializedName("category") val category: String,
+    @SerializedName("pricePerCubicMeter") val pricePerCubicMeter: BigDecimal,
+    @SerializedName("custom") val custom: Boolean,
+)
+
+data class UpdateTariffRequest(
+    @SerializedName("category") val category: String,
+    @SerializedName("customPricePerCubicMeter") val customPricePerCubicMeter: BigDecimal? = null,
+)
+
+data class SustainabilityGoalDto(
+    @SerializedName("month") val month: String,
+    @SerializedName("reductionPercentage") val reductionPercentage: Int,
+    @SerializedName("baselineLiters") val baselineLiters: BigDecimal,
+    @SerializedName("targetLiters") val targetLiters: BigDecimal,
+    @SerializedName("consumedLiters") val consumedLiters: BigDecimal,
+    @SerializedName("targetUsedPercentage") val targetUsedPercentage: BigDecimal,
+    @SerializedName("monthElapsedPercentage") val monthElapsedPercentage: BigDecimal,
+    @SerializedName("status") val status: String,
+    @SerializedName("message") val message: String,
+)
+
+data class UpdateGoalRequest(
+    @SerializedName("reductionPercentage") val reductionPercentage: Int,
+)
 
 data class PeriodReportDto(
     @SerializedName("from") val from: String,

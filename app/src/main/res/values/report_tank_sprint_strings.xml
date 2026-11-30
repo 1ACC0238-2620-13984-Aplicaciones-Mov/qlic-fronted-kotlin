@@ -12,6 +12,14 @@
     <string name="reports_sprint_invalid_range">Select an end date on or after the start date, within 366 days.</string>
     <string name="reports_sprint_error">The report could not be loaded.</string>
     <string name="reports_sprint_activity_hours">Activity hours</string>
+    <string name="reports_sprint_settings">Savings settings</string>
+    <string name="reports_sprint_tariff_current">Current rate: %1$s per m³</string>
+    <string name="reports_sprint_tariff_category">Category (DOMESTIC or COMMERCIAL)</string>
+    <string name="reports_sprint_tariff_price">Custom rate per m³ (optional)</string>
+    <string name="reports_sprint_save_tariff">Save rate</string>
+    <string name="reports_sprint_goal_current">Monthly reduction goal: %1$d%%</string>
+    <string name="reports_sprint_goal_percentage">Reduction percentage (1–90)</string>
+    <string name="reports_sprint_save_goal">Save goal</string>
     <string name="reports_sprint_period">Period consumption</string>
     <string name="reports_sprint_no_readings">No consumption readings in this period.</string>
     <string name="reports_sprint_liters">%1$,.2f L</string>
