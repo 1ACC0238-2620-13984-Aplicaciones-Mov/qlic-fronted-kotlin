@@ -322,6 +322,7 @@ fun QlicNavHost(
                     canWrite = canWrite,
                     onSelectLocation = { devicesViewModel?.selectLocation(it) },
                     onRenameDevice = { deviceId, name -> devicesViewModel?.renameDevice(deviceId, name) },
+                    onDeleteDevice = { deviceId -> devicesViewModel?.deleteDevice(deviceId) },
                     onCreateLocation = { devicesViewModel?.createLocation(it) },
                     onCreateWaterPoint = { locationId, name -> devicesViewModel?.createWaterPoint(locationId, name) },
                 )

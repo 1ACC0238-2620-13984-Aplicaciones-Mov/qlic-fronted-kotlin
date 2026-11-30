@@ -54,6 +54,9 @@
     <string name="auth_error_server">The service is temporarily unavailable.</string>
     <string name="auth_error_unknown">Something went wrong. Try again.</string>
     <string name="devices_add">Add device</string>
+    <string name="devices_delete">Remove</string>
+    <string name="devices_delete_title">Remove device?</string>
+    <string name="devices_delete_description">%1$s will no longer be available in this account.</string>
     <string name="devices_empty_title">No devices yet</string>
     <string name="devices_empty_body">Register your first Qlic sensor to see its status here.</string>
     <string name="devices_retry">Try again</string>

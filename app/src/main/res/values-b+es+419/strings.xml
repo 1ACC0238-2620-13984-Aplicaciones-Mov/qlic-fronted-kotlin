@@ -54,6 +54,9 @@
     <string name="auth_error_server">El servicio no está disponible temporalmente.</string>
     <string name="auth_error_unknown">Ocurrió un problema. Inténtalo nuevamente.</string>
     <string name="devices_add">Agregar dispositivo</string>
+    <string name="devices_delete">Eliminar</string>
+    <string name="devices_delete_title">¿Eliminar dispositivo?</string>
+    <string name="devices_delete_description">%1$s dejará de estar disponible en esta cuenta.</string>
     <string name="devices_empty_title">Aún no hay dispositivos</string>
     <string name="devices_empty_body">Registra tu primer sensor Qlic para ver aquí su estado.</string>
     <string name="devices_retry">Intentar nuevamente</string>

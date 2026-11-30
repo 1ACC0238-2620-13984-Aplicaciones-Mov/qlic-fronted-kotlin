@@ -163,5 +163,7 @@ class DeviceRepositoryImplTest {
             assignRequest = request
             return Response.success(deviceDto())
         }
+
+        override suspend fun deleteDevice(deviceId: String): Response<Unit> = Response.success(Unit)
     }
 }

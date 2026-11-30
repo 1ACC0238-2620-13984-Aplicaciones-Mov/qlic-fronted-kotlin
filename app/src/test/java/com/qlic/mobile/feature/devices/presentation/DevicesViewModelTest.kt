@@ -176,5 +176,7 @@ class DevicesViewModelTest {
             assignCalls++
             return ApiResult.Success(device())
         }
+
+        override suspend fun deleteDevice(deviceId: String): ApiResult<Unit> = ApiResult.Success(Unit)
     }
 }

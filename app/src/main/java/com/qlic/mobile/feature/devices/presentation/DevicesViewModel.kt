@@ -92,6 +92,14 @@ class DevicesViewModel(
         )
     }
 
+    fun deleteDevice(deviceId: String) {
+        if (_state.value.devices.none { it.id == deviceId }) return
+        write(
+            operation = { repository.deleteDevice(deviceId) },
+            onSuccess = { state, _ -> state.copy(devices = state.devices.filterNot { it.id == deviceId }) },
+        )
+    }
+
     fun createLocation(name: String) {
         val monitoring = monitoringRepository ?: return
         val trimmed = name.trim()
