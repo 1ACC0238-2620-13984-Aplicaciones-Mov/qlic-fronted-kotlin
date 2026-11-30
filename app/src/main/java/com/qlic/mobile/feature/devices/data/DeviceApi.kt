@@ -2,6 +2,7 @@ package com.qlic.mobile.feature.devices.data
 
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -27,4 +28,7 @@ interface DeviceApi {
         @Path("id") deviceId: String,
         @Body request: UpdateDeviceDto,
     ): Response<DeviceDto>
+
+    @DELETE("api/v1/devices/{id}")
+    suspend fun deleteDevice(@Path("id") deviceId: String): Response<Unit>
 }

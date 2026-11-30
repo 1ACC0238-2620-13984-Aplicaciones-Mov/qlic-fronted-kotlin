@@ -162,6 +162,7 @@ class DashboardViewModelTest {
         override suspend fun registerDevice(input: RegisterDeviceInput) = ApiResult.Failure()
         override suspend fun assignWaterPoint(deviceId: String, waterPointId: String) = ApiResult.Failure()
         override suspend fun renameDevice(deviceId: String, name: String?, waterPointId: String?) = ApiResult.Failure()
+        override suspend fun deleteDevice(deviceId: String) = ApiResult.Failure()
     }
 
     private class FakeAlertRepository(

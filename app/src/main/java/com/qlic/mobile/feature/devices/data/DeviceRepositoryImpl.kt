@@ -48,6 +48,12 @@ class DeviceRepositoryImpl(
         }.map { it.toDomain() }
     }
 
+    override suspend fun deleteDevice(deviceId: String): ApiResult<Unit> = if (sessionSnapshot.currentSession() == null) {
+        ApiResult.Unauthorized
+    } else {
+        apiCall { api.deleteDevice(deviceId) }.map { Unit }
+    }
+
     private fun DeviceDto.toDomain() = Device(
         id = id,
         serialNumber = serialNumber,

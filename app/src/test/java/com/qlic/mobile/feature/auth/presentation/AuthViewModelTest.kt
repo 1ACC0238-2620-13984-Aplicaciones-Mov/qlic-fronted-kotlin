@@ -12,6 +12,7 @@ import com.qlic.mobile.feature.auth.domain.SignInRequest
 import com.qlic.mobile.feature.auth.domain.SignInUseCase
 import com.qlic.mobile.feature.auth.domain.SignUpRequest
 import com.qlic.mobile.feature.auth.domain.SignUpUseCase
+import com.qlic.mobile.feature.auth.domain.SwitchAccountUseCase
 import com.qlic.mobile.feature.auth.domain.TermsOfService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,32 +37,21 @@ class AuthViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = FakeSessionStore()
         val repository = FakeAuthRepository(store)
-        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), store)
+        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store)
         try {
             advanceUntilIdle()
             val ownerSession = viewModel.state.value.sessionId
 
             viewModel.switchAccount("shared", "Shared account")
-            viewModel.onPasswordChanged("test-password")
             viewModel.submit()
             advanceUntilIdle()
 
-            assertEquals(SignInRequest("ana@qlic.com", "test-password", "shared"), repository.request)
+            assertEquals("shared", repository.switchRequest)
             assertEquals("shared", viewModel.state.value.accountId)
             assertEquals(AccountPermission.Viewer, viewModel.state.value.permission)
             assertNotEquals(ownerSession, viewModel.state.value.sessionId)
             assertFalse(viewModel.state.value.canWrite)
-            assertEquals("", viewModel.state.value.password)
             assertNull(viewModel.state.value.accountSwitch)
-
-            viewModel.switchAccount(null)
-            viewModel.onPasswordChanged("test-password")
-            viewModel.submit()
-            advanceUntilIdle()
-
-            assertNull(repository.request?.accountId)
-            assertEquals("own", viewModel.state.value.accountId)
-            assertTrue(viewModel.state.value.isOwner)
         } finally {
             viewModel.viewModelScope.cancel()
             Dispatchers.resetMain()
@@ -73,13 +63,12 @@ class AuthViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = FakeSessionStore()
         val repository = FakeAuthRepository(store)
-        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), store)
+        val viewModel = AuthViewModel(SignInUseCase(repository), SignUpUseCase(repository), SwitchAccountUseCase(repository), store)
         try {
             advanceUntilIdle()
             val ownerSession = viewModel.state.value.sessionId
 
             viewModel.switchAccount("revoked", "Former account")
-            viewModel.onPasswordChanged("test-password")
             viewModel.submit()
             advanceUntilIdle()
 
@@ -112,15 +101,15 @@ class AuthViewModelTest {
 
     private class FakeAuthRepository(private val store: SessionStore) : AuthRepository {
         var request: SignInRequest? = null
+        var switchRequest: String? = null
 
         override suspend fun signIn(request: SignInRequest): AuthResult<AuthSession> {
             this.request = request
-            if (request.accountId == "revoked") return AuthResult.Failure(AuthError.Forbidden)
             val session = AuthSession(
                 "fresh-token",
-                request.accountId ?: "own",
+                "own",
                 email = request.email,
-                permission = if (request.accountId == null) AccountPermission.Owner else AccountPermission.Viewer,
+                permission = AccountPermission.Owner,
             )
             store.save(session)
             return AuthResult.Success(session)
@@ -128,6 +117,19 @@ class AuthViewModelTest {
 
         override suspend fun signUp(request: SignUpRequest): AuthResult<AuthSession> =
             error("This test signs in with an existing account")
+
+        override suspend fun switchAccount(accountId: String): AuthResult<AuthSession> {
+            switchRequest = accountId
+            if (accountId == "revoked") return AuthResult.Failure(AuthError.Forbidden)
+            val session = AuthSession(
+                "fresh-token",
+                accountId,
+                email = "ana@qlic.com",
+                permission = AccountPermission.Viewer,
+            )
+            store.save(session)
+            return AuthResult.Success(session)
+        }
 
         override suspend fun getTerms(): ApiResult<TermsOfService> = ApiResult.Empty
     }

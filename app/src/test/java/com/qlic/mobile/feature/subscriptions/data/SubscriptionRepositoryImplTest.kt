@@ -17,13 +17,13 @@ import retrofit2.Response
 
 class SubscriptionRepositoryImplTest {
     @Test
-    fun `current subscription uses session account and maps response`() = runBlocking {
+    fun `current subscription uses token scope and maps response`() = runBlocking {
         val api = FakeSubscriptionApi(currentResponse = Response.success(subscriptionDto()))
         val repository = SubscriptionRepositoryImpl(api, authenticatedSnapshot())
 
         val result = repository.getCurrentSubscription()
 
-        assertEquals("account-id", api.currentAccountId)
+        assertTrue(api.currentCalled)
         assertEquals(Plan.HomePro, (result as ApiResult.Success).value?.currentPlan)
         assertEquals(SubscriptionStatus.Active, result.value?.status)
     }
@@ -39,13 +39,13 @@ class SubscriptionRepositoryImplTest {
     }
 
     @Test
-    fun `trial injects account from session`() = runBlocking {
+    fun `trial uses the active token scope`() = runBlocking {
         val api = FakeSubscriptionApi()
 
         val result = SubscriptionRepositoryImpl(api, authenticatedSnapshot()).startTrial()
 
         assertTrue(result is ApiResult.Success)
-        assertEquals("account-id", api.trialRequest?.accountId)
+        assertTrue(api.trialRequest != null)
     }
 
     @Test
@@ -55,7 +55,6 @@ class SubscriptionRepositoryImplTest {
         val result = SubscriptionRepositoryImpl(api, authenticatedSnapshot()).purchase(Plan.HomeBasic)
 
         assertTrue(result is ApiResult.Success)
-        assertEquals("account-id", api.purchaseRequest?.accountId)
         assertEquals("HOME_BASIC", api.purchaseRequest?.plan)
         assertEquals("YAPE_PLIN_OR_CARD", api.purchaseRequest?.paymentMethod)
         assertFalse(api.purchaseRequest?.simulatePaymentRejected ?: true)
@@ -75,12 +74,12 @@ class SubscriptionRepositoryImplTest {
     }
 
     @Test
-    fun `payment history uses session account and maps records`() = runBlocking {
+    fun `payment history uses token scope and maps records`() = runBlocking {
         val api = FakeSubscriptionApi()
 
         val result = SubscriptionRepositoryImpl(api, authenticatedSnapshot()).getPaymentHistory()
 
-        assertEquals("account-id", api.paymentAccountId)
+        assertTrue(api.paymentCalled)
         assertEquals("29.90", (result as ApiResult.Success).value.single().amountSoles.toPlainString())
     }
 
@@ -133,17 +132,15 @@ class SubscriptionRepositoryImplTest {
         private val currentResponse: Response<SubscriptionDto> = Response.success(subscriptionDto()),
     ) : SubscriptionApi {
         var currentCalled = false
-        var currentAccountId: String? = null
         var trialRequest: StartTrialDto? = null
         var purchaseRequest: PurchaseSubscriptionDto? = null
         var changedSubscriptionId: String? = null
         var changeRequest: ChangePlanDto? = null
         var cancelledSubscriptionId: String? = null
-        var paymentAccountId: String? = null
+        var paymentCalled = false
 
-        override suspend fun getCurrent(accountId: String): Response<SubscriptionDto> {
+        override suspend fun getCurrent(): Response<SubscriptionDto> {
             currentCalled = true
-            currentAccountId = accountId
             return currentResponse
         }
 
@@ -176,8 +173,8 @@ class SubscriptionRepositoryImplTest {
             )
         }
 
-        override suspend fun getPayments(accountId: String): Response<List<PaymentRecordDto>> {
-            paymentAccountId = accountId
+        override suspend fun getPayments(): Response<List<PaymentRecordDto>> {
+            paymentCalled = true
             return Response.success(listOf(paymentDto()))
         }
     }

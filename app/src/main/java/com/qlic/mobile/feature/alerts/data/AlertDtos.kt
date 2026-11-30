@@ -20,12 +20,10 @@ data class LeakAlertDto(
 )
 
 data class AcknowledgeAlertDto(
-    @SerializedName("accountId") val accountId: String,
     @SerializedName("actionTaken") val actionTaken: String,
 )
 
 data class ConfigureThresholdDto(
-    @SerializedName("accountId") val accountId: String,
     @SerializedName("waterPointId") val waterPointId: String,
     @SerializedName("period") val period: String,
     @SerializedName("customLimitLitersPerHour") val customLimitLitersPerHour: BigDecimal?,
@@ -45,7 +43,6 @@ data class ConsumptionThresholdDto(
 )
 
 data class ConfigureNotificationPreferenceDto(
-    @SerializedName("accountId") val accountId: String,
     @SerializedName("groupingWindowMinutes") val groupingWindowMinutes: Int,
     @SerializedName("minimumUrgency") val minimumUrgency: String,
 )
@@ -59,7 +56,6 @@ data class NotificationPreferenceDto(
 )
 
 data class AddRecipientDto(
-    @SerializedName("accountId") val accountId: String,
     @SerializedName("fullName") val fullName: String,
     @SerializedName("email") val email: String,
     @SerializedName("devicePushToken") val devicePushToken: String,

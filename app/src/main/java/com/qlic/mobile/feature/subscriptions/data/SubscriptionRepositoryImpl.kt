@@ -38,8 +38,8 @@ class SubscriptionRepositoryImpl(
     }
 
     override suspend fun getCurrentSubscription(): ApiResult<Subscription?> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return when (val result = apiCall { api.getCurrent(accountId) }) {
+        if (!hasSession()) return ApiResult.Unauthorized
+        return when (val result = apiCall { api.getCurrent() }) {
             is ApiResult.Success -> ApiResult.Success(result.value.toDomain())
             is ApiResult.Failure -> if (result.statusCode == 404) ApiResult.Success(null) else result
             ApiResult.Empty -> ApiResult.Success(null)
@@ -49,20 +49,20 @@ class SubscriptionRepositoryImpl(
     }
 
     override suspend fun getPaymentHistory(): ApiResult<List<PaymentRecord>> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.getPayments(accountId) }.map { list -> list.map { it.toDomain() } }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.getPayments() }.map { list -> list.map { it.toDomain() } }
     }
 
     override suspend fun startTrial(): ApiResult<Subscription> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
-        return apiCall { api.startTrial(StartTrialDto(accountId)) }.map { it.toDomain() }
+        if (!hasSession()) return ApiResult.Unauthorized
+        return apiCall { api.startTrial(StartTrialDto()) }.map { it.toDomain() }
     }
 
     override suspend fun purchase(plan: Plan): ApiResult<PurchaseResult> {
-        val accountId = accountId() ?: return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         if (plan !in Plan.purchasable) return ApiResult.Failure()
         return apiCall {
-            api.purchase(PurchaseSubscriptionDto(accountId = accountId, plan = plan.toApiValue()))
+            api.purchase(PurchaseSubscriptionDto(plan = plan.toApiValue()))
         }.map { response ->
             PurchaseResult(
                 message = response.message,
@@ -73,18 +73,18 @@ class SubscriptionRepositoryImpl(
     }
 
     override suspend fun changePlan(subscriptionId: String, plan: Plan): ApiResult<Subscription> {
-        if (accountId() == null) return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         if (plan !in Plan.purchasable) return ApiResult.Failure()
         return apiCall { api.changePlan(subscriptionId, ChangePlanDto(plan.toApiValue())) }
             .map { it.toDomain() }
     }
 
     override suspend fun cancel(subscriptionId: String): ApiResult<Subscription> {
-        if (accountId() == null) return ApiResult.Unauthorized
+        if (!hasSession()) return ApiResult.Unauthorized
         return apiCall { api.cancel(subscriptionId) }.map { it.toDomain() }
     }
 
-    private fun accountId(): String? = sessionSnapshot.currentSession()?.accountId
+    private fun hasSession(): Boolean = sessionSnapshot.currentSession() != null
 
     private fun SubscriptionDto.toDomain() = Subscription(
         id = id,

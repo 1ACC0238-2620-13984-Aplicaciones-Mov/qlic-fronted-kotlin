@@ -14,10 +14,9 @@ data class PlanOptionDto(
     @SerializedName("purchasable") val purchasable: Boolean,
 )
 
-data class StartTrialDto(@SerializedName("accountId") val accountId: String)
+class StartTrialDto
 
 data class PurchaseSubscriptionDto(
-    @SerializedName("accountId") val accountId: String,
     @SerializedName("plan") val plan: String,
     @SerializedName("paymentMethod") val paymentMethod: String = "YAPE_PLIN_OR_CARD",
     @SerializedName("simulatePaymentRejected") val simulatePaymentRejected: Boolean = false,

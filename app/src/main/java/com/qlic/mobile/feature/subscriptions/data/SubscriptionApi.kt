@@ -6,7 +6,6 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
-import retrofit2.http.Query
 
 interface PlanCatalogApi {
     @GET("api/v1/plans")
@@ -15,7 +14,7 @@ interface PlanCatalogApi {
 
 interface SubscriptionApi {
     @GET("api/v1/subscriptions/current")
-    suspend fun getCurrent(@Query("accountId") accountId: String): Response<SubscriptionDto>
+    suspend fun getCurrent(): Response<SubscriptionDto>
 
     @POST("api/v1/subscriptions/trial")
     suspend fun startTrial(@Body request: StartTrialDto): Response<SubscriptionDto>
@@ -35,5 +34,5 @@ interface SubscriptionApi {
     suspend fun cancel(@Path("subscriptionId") subscriptionId: String): Response<SubscriptionDto>
 
     @GET("api/v1/subscriptions/payments")
-    suspend fun getPayments(@Query("accountId") accountId: String): Response<List<PaymentRecordDto>>
+    suspend fun getPayments(): Response<List<PaymentRecordDto>>
 }

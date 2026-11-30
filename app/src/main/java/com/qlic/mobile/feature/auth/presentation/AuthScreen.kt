@@ -192,7 +192,6 @@ fun AuthScreen(
 @Composable
 fun AccountSwitchDialog(
     state: AuthUiState,
-    onPasswordChanged: (String) -> Unit,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
@@ -204,14 +203,6 @@ fun AccountSwitchDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.auth_switch_description, accountLabel))
-                QlicTextField(
-                    value = state.password,
-                    onValueChange = onPasswordChanged,
-                    label = stringResource(R.string.auth_password),
-                    modifier = Modifier.testTag("auth-switch-password"),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = PasswordVisualTransformation(),
-                )
                 state.error?.let {
                     Text(stringResource(it.stringResource()), color = MaterialTheme.colorScheme.error)
                 }

@@ -11,12 +11,14 @@ import com.qlic.mobile.feature.account.AccountApi
 import com.qlic.mobile.feature.account.AccountRepositoryImpl
 import com.qlic.mobile.feature.auth.data.AndroidKeystoreTokenCipher
 import com.qlic.mobile.feature.auth.data.AuthApi
+import com.qlic.mobile.feature.auth.data.AccountSessionApi
 import com.qlic.mobile.feature.auth.data.AuthRepositoryImpl
 import com.qlic.mobile.feature.auth.data.EncryptedSessionStore
 import com.qlic.mobile.feature.auth.data.SessionStore
 import com.qlic.mobile.feature.auth.domain.AuthRepository
 import com.qlic.mobile.feature.auth.domain.SignInUseCase
 import com.qlic.mobile.feature.auth.domain.SignUpUseCase
+import com.qlic.mobile.feature.auth.domain.SwitchAccountUseCase
 import com.qlic.mobile.feature.alerts.data.AlertApi
 import com.qlic.mobile.feature.alerts.data.AlertRepositoryImpl
 import com.qlic.mobile.feature.consumption.data.ConsumptionApi
@@ -67,11 +69,20 @@ class QlicApplication : Application() {
         AuthRepositoryImpl(
             api = publicRetrofit.create(AuthApi::class.java),
             sessionStore = sessionStore,
+            accountSessionApi = accountSwitchRetrofit.create(AccountSessionApi::class.java),
+        )
+    }
+
+    private val accountSwitchRetrofit by lazy {
+        ApiClientFactory.createAuthenticatedRetrofit(
+            sessionSnapshot = sessionSnapshot,
+            onUnauthorized = { expired -> applicationScope.launch { sessionStore.clearIfCurrent(expired.sessionId) } },
         )
     }
 
     val signInUseCase: SignInUseCase by lazy { SignInUseCase(authRepository) }
     val signUpUseCase: SignUpUseCase by lazy { SignUpUseCase(authRepository) }
+    val switchAccountUseCase: SwitchAccountUseCase by lazy { SwitchAccountUseCase(authRepository) }
 
     internal fun apiForSession(sessionId: String) = QlicSessionApi(
         context = this,

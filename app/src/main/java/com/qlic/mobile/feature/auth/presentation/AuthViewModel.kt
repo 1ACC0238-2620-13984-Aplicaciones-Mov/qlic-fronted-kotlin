@@ -11,6 +11,7 @@ import com.qlic.mobile.feature.auth.domain.SignInRequest
 import com.qlic.mobile.feature.auth.domain.SignInUseCase
 import com.qlic.mobile.feature.auth.domain.SignUpRequest
 import com.qlic.mobile.feature.auth.domain.SignUpUseCase
+import com.qlic.mobile.feature.auth.domain.SwitchAccountUseCase
 import com.qlic.mobile.feature.auth.domain.TermsOfService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 class AuthViewModel(
     private val signInUseCase: SignInUseCase,
     private val signUpUseCase: SignUpUseCase,
+    private val switchAccountUseCase: SwitchAccountUseCase,
     private val sessionStore: SessionStore,
     private val getTerms: suspend () -> ApiResult<TermsOfService> = { ApiResult.Empty },
 ) : ViewModel() {
@@ -105,9 +107,8 @@ class AuthViewModel(
         mutableState.update { it.copy(isLoading = true, error = null) }
         authentication = viewModelScope.launch {
             val result = when {
-                target != null -> signInUseCase(
-                    SignInRequest(snapshot.sessionEmail, snapshot.password, target.accountId),
-                )
+                target != null -> target.accountId?.let { switchAccountUseCase(it) }
+                    ?: AuthResult.Failure(com.qlic.mobile.feature.auth.domain.AuthError.Unknown)
                 snapshot.mode == AuthMode.SignIn -> signInUseCase(SignInRequest(snapshot.email, snapshot.password))
                 else -> signUpUseCase(
                     SignUpRequest(
@@ -140,11 +141,12 @@ class AuthViewModel(
     class Factory(
         private val signInUseCase: SignInUseCase,
         private val signUpUseCase: SignUpUseCase,
+        private val switchAccountUseCase: SwitchAccountUseCase,
         private val sessionStore: SessionStore,
         private val getTerms: suspend () -> ApiResult<TermsOfService> = { ApiResult.Empty },
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            AuthViewModel(signInUseCase, signUpUseCase, sessionStore, getTerms) as T
+            AuthViewModel(signInUseCase, signUpUseCase, switchAccountUseCase, sessionStore, getTerms) as T
     }
 }

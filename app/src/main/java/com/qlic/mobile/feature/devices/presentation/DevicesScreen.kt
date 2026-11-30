@@ -53,12 +53,14 @@ fun DevicesScreen(
     canWrite: Boolean = true,
     onSelectLocation: (String?) -> Unit = {},
     onRenameDevice: (String, String) -> Unit = { _, _ -> },
+    onDeleteDevice: (String) -> Unit = {},
     onCreateLocation: (String) -> Unit = {},
     onCreateWaterPoint: (String, String) -> Unit = { _, _ -> },
 ) {
     var addingLocation by rememberSaveable { mutableStateOf(false) }
     var addingPoint by rememberSaveable { mutableStateOf(false) }
     var editingDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     val enabled = !state.isSubmitting
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -109,6 +111,7 @@ fun DevicesScreen(
                     enabled = enabled,
                     onRenameClick = { editingDeviceId = device.id },
                     onAssignClick = onAssignClick,
+                    onDeleteClick = { deletingDeviceId = device.id },
                 )
             }
         }
@@ -141,6 +144,28 @@ fun DevicesScreen(
         onDismiss = { editingDeviceId = null },
         onSubmit = { onRenameDevice(editing.id, it) },
     )
+    val deleting = state.devices.firstOrNull { it.id == deletingDeviceId }
+    if (canWrite && deleting != null) {
+        AlertDialog(
+            onDismissRequest = { if (enabled) deletingDeviceId = null },
+            title = { Text(stringResource(R.string.devices_delete_title)) },
+            text = { Text(stringResource(R.string.devices_delete_description, deleting.name ?: deleting.serialNumber)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteDevice(deleting.id)
+                        deletingDeviceId = null
+                    },
+                    enabled = enabled,
+                ) { Text(stringResource(R.string.devices_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingDeviceId = null }, enabled = enabled) {
+                    Text(stringResource(R.string.account_cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -229,6 +254,7 @@ private fun DeviceCard(
     enabled: Boolean,
     onRenameClick: () -> Unit,
     onAssignClick: (String, String) -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -279,6 +305,9 @@ private fun DeviceCard(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onRenameClick, enabled = enabled) {
                         Text(stringResource(R.string.monitoring_rename_device))
+                    }
+                    TextButton(onClick = onDeleteClick, enabled = enabled) {
+                        Text(stringResource(R.string.devices_delete))
                     }
                     MonitoringDropdown(
                         label = stringResource(R.string.devices_assign),
