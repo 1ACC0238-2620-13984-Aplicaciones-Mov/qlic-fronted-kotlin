@@ -7,6 +7,11 @@ import com.qlic.mobile.core.network.apiCall
 import com.qlic.mobile.feature.reports.data.PeriodComparisonDto
 import com.qlic.mobile.feature.reports.data.PeriodReportDto
 import com.qlic.mobile.feature.reports.data.ReportsApi
+import com.qlic.mobile.feature.reports.data.SustainabilityGoalDto
+import com.qlic.mobile.feature.reports.data.TariffDto
+import com.qlic.mobile.feature.reports.data.UpdateGoalRequest
+import com.qlic.mobile.feature.reports.data.UpdateTariffRequest
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,7 +31,10 @@ data class ReportsUiState(
     val isLoading: Boolean = false,
     val period: PeriodReportDto? = null,
     val comparison: PeriodComparisonDto? = null,
+    val tariff: TariffDto? = null,
+    val goal: SustainabilityGoalDto? = null,
     val error: ReportsError? = null,
+    val settingsError: ReportsError? = null,
 )
 
 class ReportsViewModel(
@@ -59,20 +67,63 @@ class ReportsViewModel(
         load(current.from, current.to)
     }
 
+    fun saveTariff(category: String, customPrice: String) {
+        val normalizedCategory = category.trim().uppercase()
+        val price = customPrice.trim().takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
+        if (normalizedCategory !in setOf("DOMESTIC", "COMMERCIAL") || (price != null && price <= BigDecimal.ZERO)) {
+            _state.update { it.copy(settingsError = ReportsError.InvalidRange) }
+            return
+        }
+        viewModelScope.launch(dispatcher) {
+            val result = apiCall { api.updateTariff(UpdateTariffRequest(normalizedCategory, price)) }
+            _state.update {
+                it.copy(
+                    tariff = (result as? ApiResult.Success)?.value ?: it.tariff,
+                    settingsError = result.asError(),
+                )
+            }
+        }
+    }
+
+    fun saveGoal(reduction: String) {
+        val value = reduction.trim().toIntOrNull()
+        if (value !in 1..90) {
+            _state.update { it.copy(settingsError = ReportsError.InvalidRange) }
+            return
+        }
+        val month = _state.value.from.withDayOfMonth(1).toString().take(7)
+        viewModelScope.launch(dispatcher) {
+            val result = apiCall { api.updateGoal(month, UpdateGoalRequest(requireNotNull(value))) }
+            _state.update {
+                it.copy(
+                    goal = (result as? ApiResult.Success)?.value ?: it.goal,
+                    settingsError = result.asError(),
+                )
+            }
+        }
+    }
+
     private fun load(from: LocalDate, to: LocalDate) {
         loadJob?.cancel()
         _state.value = ReportsUiState(from, to, isLoading = true)
         loadJob = viewModelScope.launch(dispatcher) {
             val reportRequest = async { apiCall { api.getPeriod(from.toString(), to.toString()) } }
             val comparisonRequest = async { apiCall { api.getComparison(from.toString(), to.toString()) } }
+            val tariffRequest = async { apiCall { api.getTariff() } }
+            val goalRequest = async { apiCall { api.getGoal(from.withDayOfMonth(1).toString().take(7)) } }
             val report = reportRequest.await()
             val comparison = comparisonRequest.await()
+            val tariff = tariffRequest.await()
+            val goal = goalRequest.await()
             _state.value = ReportsUiState(
                 from = from,
                 to = to,
                 period = (report as? ApiResult.Success)?.value,
                 comparison = (comparison as? ApiResult.Success)?.value,
+                tariff = (tariff as? ApiResult.Success)?.value,
+                goal = (goal as? ApiResult.Success)?.value,
                 error = report.asError() ?: comparison.asError(),
+                settingsError = tariff.asError() ?: goal.asError().takeUnless { it == ReportsError.Server },
             )
         }
     }

@@ -4,7 +4,7 @@ import com.qlic.mobile.feature.auth.domain.AccountPermission
 import com.qlic.mobile.feature.auth.domain.AuthError
 import com.qlic.mobile.feature.auth.domain.TermsOfService
 
-enum class AuthMode { SignIn, SignUp }
+enum class AuthMode { SignIn, SignUp, ResetRequest, ResetConfirm }
 
 data class AccountSwitchTarget(val accountId: String?, val accountName: String?)
 
@@ -19,6 +19,9 @@ data class AuthUiState(
     val fullName: String = "",
     val email: String = "",
     val password: String = "",
+    val passwordConfirmation: String = "",
+    val resetToken: String = "",
+    val resetRequested: Boolean = false,
     val acceptedTerms: Boolean = false,
     val isLoading: Boolean = false,
     val isAuthenticated: Boolean = false,

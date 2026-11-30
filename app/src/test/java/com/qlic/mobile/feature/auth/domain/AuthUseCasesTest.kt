@@ -49,5 +49,7 @@ class AuthUseCasesTest {
             AuthResult.Success(AuthSession("token", accountId))
 
         override suspend fun getTerms(): ApiResult<TermsOfService> = ApiResult.Empty
+        override suspend fun requestPasswordReset(email: String): AuthResult<Unit> = AuthResult.Success(Unit)
+        override suspend fun confirmPasswordReset(token: String, newPassword: String): AuthResult<Unit> = AuthResult.Success(Unit)
     }
 }

@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
             app.switchAccountUseCase,
             app.sessionStore,
             app.authRepository::getTerms,
+            app.authRepository::requestPasswordReset,
+            app.authRepository::confirmPasswordReset,
         )
     }
 
@@ -47,6 +49,8 @@ class MainActivity : AppCompatActivity() {
                 languageRepository = app.languageRepository,
                 authViewModel = authViewModel,
                 sessionModels = sessionModels,
+                onSessionOpened = app::registerPushToken,
+                onSessionClosed = app::unregisterPushToken,
             )
         }
     }
