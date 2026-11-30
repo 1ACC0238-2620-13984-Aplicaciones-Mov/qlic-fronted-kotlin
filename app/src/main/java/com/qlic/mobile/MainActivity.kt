@@ -49,6 +49,8 @@ class MainActivity : AppCompatActivity() {
                 languageRepository = app.languageRepository,
                 authViewModel = authViewModel,
                 sessionModels = sessionModels,
+                onSessionOpened = app::registerPushToken,
+                onSessionClosed = app::unregisterPushToken,
             )
         }
     }

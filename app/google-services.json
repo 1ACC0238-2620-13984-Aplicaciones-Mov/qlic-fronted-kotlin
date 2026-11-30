@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "995017853270",
+    "project_id": "qlic-mobile",
+    "storage_bucket": "qlic-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:995017853270:android:cfb12e16fbcfa84e25eef7",
+        "android_client_info": { "package_name": "com.qlic.mobile" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyAmI9OGpuIgN8cqItZjbD2zuAc1cssZcF8" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:995017853270:android:aa8ca579b19b225b25eef7",
+        "android_client_info": { "package_name": "com.qlic.mobile.debug" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyAmI9OGpuIgN8cqItZjbD2zuAc1cssZcF8" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
